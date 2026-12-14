@@ -127,7 +127,7 @@ No installation is needed. Download `index.html` (the `assets/` folder is only n
 
 ## Hosting on GitHub Pages
 
-In the repository, go to *Settings → Pages*, choose *Deploy from a branch*, select the `main` branch and the `/ (root)` folder, and save. After a minute or so the page is available at <https://maelphes.github.io/uid-swap/>.
+In the repository, go to *Settings → Pages*, choose *Deploy from a branch*, select the default branch (`master`) and the `/ (root)` folder, and save. After a minute or so the page is available at <https://maelphes.github.io/uid-swap/>.
 
 ## Data sources and terms of use
 
@@ -141,4 +141,4 @@ The sun and moon icons of the theme toggle are based on icons from [Lucide](http
 
 ## License
 
-No license has been chosen yet. Until one is added, all rights are reserved by default. The original `doi2pmid` repository uses the GNU GPL.
+This project is released under the [MIT License](LICENSE). The sun and moon icons come from third-party icon sets with their own (compatible) licences; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
