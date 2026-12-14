@@ -125,9 +125,9 @@ The services are free and shared, so the tool is deliberately polite:
 
 No installation is needed. Download `index.html` (the `assets/` folder is only needed for this README) and open it in a browser. If you prefer to serve it, run `python3 -m http.server 8000` in the folder and open `http://localhost:8000`.
 
-## Hosting on GitHub Pages
+## Running it from your browser
 
-In the repository, go to *Settings → Pages*, choose *Deploy from a branch*, select the default branch (`master`) and the `/ (root)` folder, and save. After a minute or so the page is available at <https://maelphes.github.io/uid-swap/>.
+See <https://maelphes.github.io/uid-swap/>.
 
 ## Data sources and terms of use
 
