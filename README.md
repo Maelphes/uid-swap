@@ -135,6 +135,10 @@ In the repository, go to *Settings → Pages*, choose *Deploy from a branch*, se
 * [Europe PMC REST API](https://europepmc.org/RestfulWebService)
 * [OpenAlex API](https://docs.openalex.org/)
 
+## Credits
+
+The sun and moon icons of the theme toggle are based on icons from [Lucide](https://github.com/lucide-icons/lucide) (ISC licence) and [Feather](https://github.com/feathericons/feather) (MIT licence); see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). The UID Swap logo is original work.
+
 ## License
 
 No license has been chosen yet. Until one is added, all rights are reserved by default. The original `doi2pmid` repository uses the GNU GPL.
