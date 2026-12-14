@@ -129,6 +129,10 @@ No installation is needed. Download `index.html` (the `assets/` folder is only n
 
 In the repository, go to *Settings → Pages*, choose *Deploy from a branch*, select the default branch (`master`) and the `/ (root)` folder, and save. After a minute or so the page is available at <https://maelphes.github.io/uid-swap/>.
 
+## Disclaimer
+
+UID Swap is an independent tool. It is **not** an NLM, NCBI, Europe PMC or OpenAlex tool and is not affiliated with, sponsored by or endorsed by any of them. It only makes use of their public APIs. "PubMed" is a service of the U.S. National Library of Medicine (NLM). The identifiers returned come from the selected service and are provided as is, without any guarantee.
+
 ## Data sources and terms of use
 
 * [NCBI E-utilities](https://www.ncbi.nlm.nih.gov/books/NBK25497/) (see their usage guidelines on that page)
