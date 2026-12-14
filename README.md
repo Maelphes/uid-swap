@@ -1,0 +1,140 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo-light.svg" alt="UID Swap logo" width="120">
+  </picture>
+</p>
+
+# UID Swap
+
+**Convert between DOI, PMID and PMCID, in your browser.**
+
+A small web tool that converts between the three most common identifiers of biomedical articles:
+
+* **DOI** (Digital Object Identifier), e.g. `10.1186/s12871-021-01362-1`
+* **PMID** (PubMed ID), e.g. `34082712`
+* **PMCID** (PubMed Central ID), e.g. `PMC8173983`
+
+Paste a list of identifiers (they may be mixed), choose which identifier you want back, and get a table plus a clean list. The whole tool is a single HTML file that runs in your browser. There is nothing to install and no server involved.
+
+It is the browser-based successor of the shell script [`doi2pmid`](https://github.com/Maelphes/doi2pmid), which looked up one DOI at a time on the command line.
+
+**Use it now:** <https://maelphes.github.io/uid-swap/>
+
+## What it is for
+
+When you have a reference list and need the matching identifiers, for example to import records into PubMed, to deduplicate references, to build a search, or to find the free full text in PubMed Central. Typical conversions:
+
+* DOI → PMID (the original purpose)
+* DOI → PMCID, to see which articles have a free full-text copy in PMC
+* PMID → DOI or PMCID
+* PMCID → PMID or DOI
+* a mixed list of all of the above → one uniform list of PMIDs
+
+## How to use it
+
+1. **Open the page** (the link above), or open `index.html` from this repository in any modern browser (Chrome, Edge, Firefox, Safari).
+2. **Enter identifiers.** Paste them into the text box or click *Load file…*. You do not have to say what kind they are; the tool recognises them, and shows a count such as "12 DOI, 5 PMID, 3 PMCID". See [What is recognised](#what-is-recognised).
+3. **Choose what to return:** PMID, PMCID or DOI. The table always shows all three columns, and the chosen one is highlighted. The choice controls the list that you copy or download.
+4. **Choose a service:**
+
+   | Service | Notes |
+   |---|---|
+   | **PubMed via NCBI Entrez** (default) | Queries PubMed itself. Use this as the reference standard. Articles that exist only in PubMed Central, not in PubMed, are not found. |
+   | **Europe PMC** | Mirrors PubMed and PubMed Central, so it also finds PMC-only articles. |
+   | **OpenAlex** | Fast and open, but derived from other sources, so identifiers can lag behind PubMed. |
+
+5. **Optional:** enter your email address (recommended) and, for Entrez, a free NCBI API key. See [Being a good API citizen](#being-a-good-api-citizen).
+6. Click **Look up.** The page shows how many requests it expects to send before it starts, and a progress bar while it works. *Cancel* stops it at any time.
+7. **Use the results:**
+   * The table shows each input, its DOI, PMID and PMCID (PMIDs and PMCIDs link to PubMed and PubMed Central), and a status.
+   * *Sort and deduplicate the list* applies to the copied or downloaded list.
+   * *Copy list* and *Download list (.txt)* give one identifier per line, for the field you chose.
+   * *Download table (.csv)* gives `input,input_type,doi,pmid,pmcid,status` for every input, so you can see exactly which input produced which result.
+
+### What is recognised
+
+| Kind | Accepted forms |
+|---|---|
+| **DOI** | `10.1186/s12871-021-01362-1`, `doi:10.…`, `https://doi.org/10.…`, `https://dx.doi.org/10.…` (also `http://`, and URL-encoded `10.1002%2F…`). Upper/lower case is ignored. |
+| **PMCID** | `PMC8173983` (case-insensitive), also inside PMC links such as `https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8173983/` |
+| **PMID** | a line containing only digits (5 to 9 digits; several can share a line, separated by commas, semicolons or spaces), `PMID: 34082712`, `PubMed ID 34082712`, or a PubMed link such as `https://pubmed.ncbi.nlm.nih.gov/34082712/` |
+
+Notes:
+
+* Inside running text, a bare number is **not** treated as a PMID, because it could just as well be a year or a page number. Label it (`PMID: 123456`) or put it on its own line.
+* Trailing punctuation after a DOI (`.`, `,`, `;`, an unbalanced `)`) is removed.
+* Duplicates, including the same DOI written in different cases or as a link, are merged and looked up only once.
+* A `?query` part after a DOI link is not removed, and the rare older DOIs that contain `<` or `>` are cut at that character. Clean these by hand if you have them.
+
+### What the statuses mean
+
+| Status | Meaning |
+|---|---|
+| found | Exactly one record matched. |
+| found, but no PMCID (or PMID, DOI) available | The article was found, but the record does not contain the field you asked for. For example, many articles have no free PMC copy. |
+| not found | The service has no matching record. This is normal for book chapters, many conference abstracts and journals not indexed in PubMed. |
+| ambiguous | More than one distinct record matched. All values are shown; check them by hand. They are left out of the list. |
+| error | The request kept failing (network problem, service overloaded). This does **not** mean the identifier is missing. Use *Retry failed*. |
+| skipped | You cancelled before this identifier was processed. |
+
+## How it works, in simple terms
+
+The page is a small program that talks directly to the public APIs of the chosen service. No data passes through any server of ours.
+
+1. **Find the identifiers.** The text is scanned line by line for DOIs, PMCIDs and PMIDs (rules above). Each one is tagged with its type, cleaned and de-duplicated.
+2. **Group them into batches.** Instead of one request per identifier (which is what made the old script slow), identifiers of the same type are sent together: 100 per request for Entrez (200 for PMIDs), 25 for Europe PMC, 50 for OpenAlex.
+3. **Ask the service.** Every answer is turned into a small record of three fields: DOI, PMID and PMCID.
+   * *Entrez:* for DOIs and PMCIDs, one `esearch` request asks PubMed for `"id1"[aid] OR "id2"[aid] OR …`, which returns PMIDs. A second `esummary` request fetches those records, which carry their DOI, PMID and PMCID. For PMIDs, only the `esummary` request is needed.
+   * *Europe PMC:* one search for `DOI:"…" OR PMCID:"…"`, or `EXT_ID:… AND SRC:MED` for PMIDs. Each result carries all three identifiers.
+   * *OpenAlex:* one request filtered by a list of `doi`, `pmid` or `pmcid` values. The identifiers are read from each result and cleaned up (OpenAlex returns them as URLs).
+4. **Match records back to your inputs.** A record belongs to an input if the relevant field matches exactly. No match means "not found", one record means "found", several different records mean "ambiguous". Records that obviously describe the same article (for example the same PMID listed twice) are merged first.
+5. **Show and export.** The table is built in the page, and the downloads are generated locally in your browser.
+
+Everything above lives in `index.html`: the layout (HTML), the styling (CSS) and the logic (JavaScript). The lookup logic is kept separate from the page-drawing code inside the file, so it can be tested on its own.
+
+## Being a good API citizen
+
+The services are free and shared, so the tool is deliberately polite:
+
+* Identifiers are de-duplicated and sent in **batches**, using POST for the large Entrez queries.
+* Requests are sent **one at a time** with a pause between them (about 400 ms for Entrez, or 150 ms with an API key; 300 ms for the others). NCBI's published limit is 3 requests per second, or 10 with an API key.
+* Temporary errors (HTTP 429 and 5xx, or NCBI's "rate limit exceeded" message) are **retried with increasing waits** and honour `Retry-After` when the server sends it. After five failed attempts the identifiers are marked *error* rather than silently counted as not found.
+* Results are **cached for the browser session**, so re-running the same list, or changing only the "Return" field, sends nothing new.
+* Requests identify the tool with `tool=uid-swap`. If you enter your **email address**, it is sent to NCBI (as `email`) or OpenAlex (as `mailto`) so they can contact you instead of blocking you if something goes wrong. Europe PMC does not use it. The address is **not stored** unless you tick *Remember email and key in this browser*, in which case it stays in your browser's local storage only.
+* An **NCBI API key** is optional. You can create one for free in your NCBI account settings. It raises the limit from 3 to 10 requests per second; the tool stays well below either limit.
+* NCBI asks that very large jobs (many thousands of identifiers) be run on weekends or between 21:00 and 05:00 US Eastern time.
+
+## Privacy
+
+* Identifiers are sent only to the service you select, directly from your browser.
+* There are no analytics, trackers or third-party scripts.
+* Your email and API key are kept only if you tick *Remember…*, and only in your own browser.
+* The API key is sent as a request parameter to NCBI, as their API requires. Do not share a browser profile where you saved it.
+
+## Limitations
+
+* Entrez searches PubMed only. Articles that are in PubMed Central but not in PubMed have no PMID and are "not found" there; use Europe PMC for those.
+* Items without a record in the chosen service (many books, chapters and abstracts) cannot be resolved.
+* Europe PMC and OpenAlex are separate indexes and can differ from PubMed, especially for very recent or very old records. If it matters, use Entrez.
+* PMIDs on their own are recognised only when they have 5 to 9 digits and stand alone on a line (or are labelled), to avoid mistaking years and page numbers for PMIDs.
+* The tool needs an internet connection and a browser that allows requests to the three services (all current mainstream browsers do).
+* It converts identifiers only. It does not check whether an article was retracted, and it cannot look up references that have no identifier at all.
+
+## Running it locally
+
+No installation is needed. Download `index.html` (the `assets/` folder is only needed for this README) and open it in a browser. If you prefer to serve it, run `python3 -m http.server 8000` in the folder and open `http://localhost:8000`.
+
+## Hosting on GitHub Pages
+
+In the repository, go to *Settings → Pages*, choose *Deploy from a branch*, select the `main` branch and the `/ (root)` folder, and save. After a minute or so the page is available at <https://maelphes.github.io/uid-swap/>.
+
+## Data sources and terms of use
+
+* [NCBI E-utilities](https://www.ncbi.nlm.nih.gov/books/NBK25497/) (see their usage guidelines on that page)
+* [Europe PMC REST API](https://europepmc.org/RestfulWebService)
+* [OpenAlex API](https://docs.openalex.org/)
+
+## License
+
+No license has been chosen yet. Until one is added, all rights are reserved by default. The original `doi2pmid` repository uses the GNU GPL.
