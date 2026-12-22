@@ -58,7 +58,7 @@ When you have a reference list and need the matching identifiers, for example to
 |---|---|
 | **DOI** | `10.1186/s12871-021-01362-1`, `doi:10.…`, `https://doi.org/10.…`, `https://dx.doi.org/10.…` (also `http://`, and URL-encoded `10.1002%2F…`). Upper/lower case is ignored. |
 | **PMCID** | `PMC8173983` (case-insensitive), also inside PMC links such as `https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8173983/` |
-| **PMID** | a line containing only numbers (5 to 9 digits each; several can share a line, separated by commas, semicolons, spaces or `OR`, so a list such as `43209274 OR 43209193` works, and so do search strings like `12345678[UID] OR 23456789[UID]` or `("12345678" or "23456789").ui`), `PMID: 34082712`, `PubMed ID 34082712`, or a PubMed link such as `https://pubmed.ncbi.nlm.nih.gov/34082712/` |
+| **PMID** | a line containing only numbers (5 to 9 digits each; several can share a line, separated by commas, semicolons, spaces or `OR`, so a list such as `43209274 OR 43209193` works, and so do search strings like `12345678[UID] OR 23456789[UID]` or `("12345678" or "23456789").ui.`), `PMID: 34082712`, `PubMed ID 34082712`, or a PubMed link such as `https://pubmed.ncbi.nlm.nih.gov/34082712/` |
 
 Notes:
 
@@ -92,8 +92,8 @@ Papers are included once, even if you entered them as a DOI, a PMID and a PMCID.
 | Database / interface | PMIDs | DOIs |
 |---|---|---|
 | PubMed | `12345678[UID] OR 23456789[UID]` | `"10.1/a"[doi] OR "10.1/b"[doi]` |
-| Ovid MEDLINE | `("12345678" or "23456789").ui` | `("10.1/a" or "10.1/b").do` |
-| Embase via Ovid (and other Ovid databases) | `("12345678" or "23456789").pm.` | `("10.1/a" or "10.1/b").do` |
+| Ovid MEDLINE | `("12345678" or "23456789").ui.` | `("10.1/a" or "10.1/b").do.` |
+| Embase via Ovid (and other Ovid databases) | `("12345678" or "23456789").pm.` | `("10.1/a" or "10.1/b").do.` |
 | Embase.com | `'12345678':ui OR '23456789':ui` | `'10.1/a':do OR '10.1/b':do` |
 | Web of Science | `PMID=(12345678 OR 23456789)` | `DO=("10.1/a" OR "10.1/b")` |
 | CINAHL (EBSCOhost) | `PM ("NLM12345678" OR "NLM23456789")` | `DO ("10.1/a" OR "10.1/b")` |

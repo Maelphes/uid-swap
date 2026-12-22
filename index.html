@@ -201,8 +201,9 @@ function extractIds(text) {
   const RE = /(10\.\d{4,9}(?:\/|%2F)(?:(?![,;]\s*(?:PMC\d|10\.\d{4,9}[\/%])|[&?][A-Za-z_]+=)[^\s"'<>])+)|\b(PMC\d{1,9})\b|(?:\bPMID\b|\bPubMed(?:\s*ID)?\b)\s*[:#=]?\s*(\d{1,9})\b|pubmed(?:\.ncbi\.nlm\.nih\.gov)?\/(\d{1,9})\b/gi;
   for (const line of text.split(/\r?\n/)) {
     // A line that is only a list of numbers counts as PMIDs. Separators may be commas, semicolons, spaces, OR, and
-    // search-string decoration such as quotes, parentheses, [UID]/[PMID] tags or .ui/.pm/:ui suffixes.
-    const flat = line.replace(/\[(?:uid|pmid)\]|\.(?:ui|pm)\b|:(?:ui|pm)\b/gi, ' ').replace(/\bOR\b|["'()|]/gi, ' ');
+    // search-string decoration such as quotes, parentheses, [UID]/[PMID] tags, .ui/.pm/:ui suffixes, or a PMID=( / PMID ( / PM ( prefix with NLM-numbers.
+    const flat = line.replace(/\b(?:PMID|PM)\s*=?\s*\(/gi, ' (').replace(/\bNLM(?=\d)/gi, '')
+      .replace(/\[(?:uid|pmid)\]|\.(?:ui|pm)\.?(?![A-Za-z0-9])|:(?:ui|pm)\b/gi, ' ').replace(/\bOR\b|["'()|]/gi, ' ');
     if (/^[\s,;]*\d{5,9}(?:[\s,;]+\d{5,9})*[\s,;]*$/.test(flat)) {
       for (const n of flat.split(/[\s,;]+/).filter(Boolean)) add('pmid', n.replace(/^0+/, ''), n.replace(/^0+/, ''));
       continue;
@@ -408,8 +409,8 @@ function toCsv(items, results) {
 // the terms are joined with `or`, and `wrap` surrounds the joined terms ({t}). Use null where no syntax is known.
 const SEARCH_DBS = {
   pubmed:      { label: 'PubMed',                                   or: ' OR ', pmid: { term: '{id}[UID]',      wrap: '{t}' },          doi: { term: '"{id}"[doi]',    wrap: '{t}' } },
-  ovidmedline: { label: 'Ovid MEDLINE',                             or: ' or ', pmid: { term: '"{id}"',         wrap: '({t}).ui' },    doi: { term: '"{id}"',         wrap: '({t}).do' } },
-  ovidother:   { label: 'Embase via Ovid (and other Ovid databases)', or: ' or ', pmid: { term: '"{id}"',       wrap: '({t}).pm.' },   doi: { term: '"{id}"',         wrap: '({t}).do' } },
+  ovidmedline: { label: 'Ovid MEDLINE',                             or: ' or ', pmid: { term: '"{id}"',         wrap: '({t}).ui.' },    doi: { term: '"{id}"',         wrap: '({t}).do.' } },
+  ovidother:   { label: 'Embase via Ovid (and other Ovid databases)', or: ' or ', pmid: { term: '"{id}"',       wrap: '({t}).pm.' },   doi: { term: '"{id}"',         wrap: '({t}).do.' } },
   embase:      { label: 'Embase.com',                               or: ' OR ', pmid: { term: "'{id}':ui",      wrap: '{t}' },          doi: { term: "'{id}':do", wrap: '{t}', lower: true } },
   wos:         { label: 'Web of Science',                           or: ' OR ', pmid: { term: '{id}',           wrap: 'PMID=({t})' }, doi: { term: '"{id}"',         wrap: 'DO=({t})' } },
   cinahl:      { label: 'CINAHL (EBSCOhost)',                       or: ' OR ', pmid: { term: '"NLM{id}"',      wrap: 'PM ({t})' },    doi: { term: '"{id}"',         wrap: 'DO ({t})' } },
