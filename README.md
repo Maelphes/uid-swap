@@ -65,7 +65,8 @@ Notes:
 * Inside running text, a bare number is **not** treated as a PMID, because it could just as well be a year or a page number. Label it (`PMID: 123456`) or put it on its own line.
 * Trailing punctuation after a DOI (`.`, `,`, `;`, an unbalanced `)`) is removed.
 * Duplicates, including the same DOI written in different cases or as a link, are merged and looked up only once.
-* A `?query` part after a DOI link is not removed, and the rare older DOIs that contain `<` or `>` are cut at that character. Clean these by hand if you have them.
+* Identifiers inside links are found too, for example in the `UR` line of an RIS export: `…&doi=10.1055%2Fa-3014-3024&pmid=43166667&sid=…` gives the DOI and the PMID. A DOI ends where the next `&name=` or `?name=` of the link begins.
+* Only the rare older DOIs that contain `<` or `>` are cut at that character. Clean these by hand if you have them.
 
 ### What the statuses mean
 

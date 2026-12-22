@@ -198,7 +198,7 @@ function cleanDoi(s) {
 function extractIds(text) {
   const out = new Map();
   const add = (type, key, label) => { const id = type + '|' + key; if (!out.has(id)) out.set(id, { type, key, label }); };
-  const RE = /(10\.\d{4,9}(?:\/|%2F)(?:(?![,;]\s*(?:PMC\d|10\.\d{4,9}[\/%]))[^\s"'<>])+)|\b(PMC\d{1,9})\b|(?:\bPMID\b|\bPubMed(?:\s*ID)?\b)\s*[:#=]?\s*(\d{1,9})\b|pubmed(?:\.ncbi\.nlm\.nih\.gov)?\/(\d{1,9})\b/gi;
+  const RE = /(10\.\d{4,9}(?:\/|%2F)(?:(?![,;]\s*(?:PMC\d|10\.\d{4,9}[\/%])|[&?][A-Za-z_]+=)[^\s"'<>])+)|\b(PMC\d{1,9})\b|(?:\bPMID\b|\bPubMed(?:\s*ID)?\b)\s*[:#=]?\s*(\d{1,9})\b|pubmed(?:\.ncbi\.nlm\.nih\.gov)?\/(\d{1,9})\b/gi;
   for (const line of text.split(/\r?\n/)) {
     if (/^\s*\d{5,9}(?:\s*[,;\s]\s*\d{5,9})*\s*[,;]?\s*$/.test(line)) {
       for (const n of line.split(/[,;\s]+/).filter(Boolean)) add('pmid', n.replace(/^0+/, ''), n.replace(/^0+/, ''));
