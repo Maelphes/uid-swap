@@ -153,6 +153,7 @@
           <label for="smode">Identifiers to use</label>
           <select id="smode">
             <option value="pmid+doi">PMIDs, plus DOIs for papers without a PMID</option>
+            <option value="both">Both PMIDs and DOIs for every paper (most thorough)</option>
             <option value="pmid">PMIDs only</option>
             <option value="doi">DOIs only</option>
           </select>
@@ -435,14 +436,16 @@ function seedIds(items, results) {
   }
   return { seeds, skipped };
 }
-// mode: 'pmid' | 'doi' | 'pmid+doi' (DOIs only for papers without a PMID). A database without PMID syntax is searched by DOI
-// for every paper in 'pmid+doi' mode (and vice versa). Returns {text, nPmid, nDoi, missing, uncovered}.
+// mode: 'pmid' | 'doi' | 'pmid+doi' (DOIs only for papers without a PMID) | 'both' (PMID and DOI for every paper that has them).
+// A database without PMID syntax is searched by DOI in the two combined modes (and vice versa).
+// Returns {text, nPmid, nDoi, missing, uncovered}.
 function buildSearch(dbId, mode, seeds) {
   const db = SEARCH_DBS[dbId];
-  if (mode === 'pmid+doi' && !db.pmid) mode = 'doi';
-  if (mode === 'pmid+doi' && !db.doi) mode = 'pmid';
+  const combined = mode === 'pmid+doi' || mode === 'both';
+  if (combined && !db.pmid) mode = 'doi';
+  if (combined && !db.doi) mode = 'pmid';
   const pmSeeds = mode === 'doi' ? [] : seeds.filter(x => x.pmid);
-  const ddSeeds = mode === 'pmid' ? [] : seeds.filter(x => x.doi && (mode === 'doi' || !x.pmid));
+  const ddSeeds = mode === 'pmid' ? [] : seeds.filter(x => x.doi && (mode !== 'pmid+doi' || !x.pmid));
   const part = (spec, ids) => spec.wrap.replace('{t}', ids.map(id => spec.term.replace('{id}', spec.lower ? id.toLowerCase() : id)).join(db.or));
   const parts = [], covered = new Set(); let missing = '';
   if (pmSeeds.length) { if (db.pmid) { parts.push(part(db.pmid, pmSeeds.map(x => x.pmid))); pmSeeds.forEach(x => covered.add(x)); } else missing = 'PMID'; }
