@@ -3,6 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Content Security Policy: the page may only connect to the data services it uses, so that code injected by mistake or
+       attack could not send your input, email or API key anywhere else. Inline scripts and styles are allowed because the tool
+       is a single file. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://eutils.ncbi.nlm.nih.gov https://www.ebi.ac.uk https://api.openalex.org; base-uri 'none'; form-action 'none'">
   <title>UID Swap: convert DOI, PMID and PMCID</title>
 
   <!-- Favicon: inline SVG data URI, so no extra file is needed -->
@@ -400,6 +405,7 @@
       <!-- Option to keep email and key in this browser -->
       <div class="actions">
         <label class="inline"><input type="checkbox" id="remember"> Remember email and key in this browser</label>
+        <span class="hint" style="margin:0">Saved unencrypted in this browser, where any page on maelphes.github.io can read it. Do not tick this on a shared computer.</span>
       </div>
 
       <!-- Run controls -->
@@ -705,7 +711,12 @@
       const num = s => +s.replace(/\D/g, '');
       return field === 'doi' ? uniq.sort((a, b) => a.localeCompare(b)) : uniq.sort((a, b) => num(a) - num(b));
     }
-    const csvCell = s => /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    const csvCell = s => {
+      s = String(s);
+      // Spreadsheet programs run cells that start with = + - @ as formulas; a leading ' makes them plain text.
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    };
     function toCsv(items, results) {
       const lines = ['input,input_type,doi,pmid,pmcid,status'];
       for (const it of items) {

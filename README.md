@@ -136,11 +136,21 @@ The services are free and shared, so the tool is deliberately polite:
 * An **NCBI API key** is optional. You can create one for free in your NCBI account settings. It raises the limit from 3 to 10 requests per second; the tool stays well below either limit.
 * NCBI asks that very large jobs (many thousands of identifiers) be run on weekends or between 21:00 and 05:00 US Eastern time.
 
+## Security
+
+* The page is one HTML file with no third-party scripts, libraries or fonts.
+* A Content Security Policy (a `<meta>` tag at the top of the file) allows the page to connect only to `eutils.ncbi.nlm.nih.gov`, `www.ebi.ac.uk` and `api.openalex.org`. Code that got into the page by mistake or attack could therefore not send your input, email or key to another server. Inline scripts are allowed because the tool is a single file, so the policy limits where data can go; it does not prevent injected code from running.
+* In the CSV download, a cell that starts with `=`, `+`, `-` or `@` gets a leading `'`, so a spreadsheet program shows it as text instead of running it as a formula.
+* Protect your GitHub account with two-factor authentication if you host your own copy: the code on the page is the only thing that handles your key.
+
 ## Privacy
 
 * Identifiers are sent only to the service you select, directly from your browser.
 * There are no analytics, trackers or third-party scripts.
-* Your email and API key are kept only if you tick *Remember…*, and only in your own browser.
+* Your email and API key are sent to the service that uses them (NCBI; for the email also OpenAlex) with your requests. They are saved in your browser only if you tick *Remember…*.
+* "Remember" stores them **unencrypted** in the browser's `localStorage`. That storage is shared by every page under the same address (`maelphes.github.io`), so do not tick it on a shared computer or browser profile. The API key only affects NCBI's rate limit and can be revoked and recreated in your NCBI account.
+* The identifiers you enter show what you are working on. They are sent to the service you select, which sees them together with your IP address. Do not use the tool with lists that must stay confidential.
+* GitHub Pages, which hosts the page, may log visits (including IP addresses), as any web host does.
 * The API key is sent as a request parameter to NCBI, as their API requires. Do not share a browser profile where you saved it.
 
 ## Limitations
