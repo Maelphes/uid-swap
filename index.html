@@ -411,7 +411,7 @@ const SEARCH_DBS = {
   ovidmedline: { label: 'Ovid MEDLINE',                             or: ' or ', pmid: { term: '"{id}"',         wrap: '({t}).ui' },    doi: { term: '"{id}"',         wrap: '({t}).do' } },
   ovidother:   { label: 'Embase via Ovid (and other Ovid databases)', or: ' or ', pmid: { term: '"{id}"',       wrap: '({t}).pm.' },   doi: { term: '"{id}"',         wrap: '({t}).do' } },
   embase:      { label: 'Embase.com',                               or: ' OR ', pmid: { term: "'{id}':ui",      wrap: '{t}' },          doi: { term: "'{id}':do", wrap: '{t}', lower: true } },
-  wos:         { label: 'Web of Science',                           or: ' OR ', pmid: null,                                              doi: { term: '"{id}"',         wrap: 'DO=({t})' } },
+  wos:         { label: 'Web of Science',                           or: ' OR ', pmid: { term: '{id}',           wrap: 'PMID=({t})' }, doi: { term: '"{id}"',         wrap: 'DO=({t})' } },
   cinahl:      { label: 'CINAHL (EBSCOhost)',                       or: ' OR ', pmid: { term: '"NLM{id}"',      wrap: 'PM ({t})' },    doi: { term: '"{id}"',         wrap: 'DO ({t})' } },
   scopus:      { label: 'Scopus',                                   or: ' OR ', pmid: { term: '{id}',           wrap: 'PMID ( {t} )' }, doi: { term: '"{id}"',        wrap: 'DOI ( {t} )' } },
   cochrane:    { label: 'Cochrane Library (Cochrane reviews only)', or: ' OR ', pmid: null,                                              doi: { term: '{id}',           wrap: '({t}):doi' } },

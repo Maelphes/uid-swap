@@ -95,14 +95,14 @@ Papers are included once, even if you entered them as a DOI, a PMID and a PMCID.
 | Ovid MEDLINE | `("12345678" or "23456789").ui` | `("10.1/a" or "10.1/b").do` |
 | Embase via Ovid (and other Ovid databases) | `("12345678" or "23456789").pm.` | `("10.1/a" or "10.1/b").do` |
 | Embase.com | `'12345678':ui OR '23456789':ui` | `'10.1/a':do OR '10.1/b':do` |
-| Web of Science | no PMID search | `DO=("10.1/a" OR "10.1/b")` |
+| Web of Science | `PMID=(12345678 OR 23456789)` | `DO=("10.1/a" OR "10.1/b")` |
 | CINAHL (EBSCOhost) | `PM ("NLM12345678" OR "NLM23456789")` | `DO ("10.1/a" OR "10.1/b")` |
 | Scopus | `PMID ( 12345678 OR 23456789 )` | `DOI ( "10.1/a" OR "10.1/b" )` |
 | Cochrane Library | no PMID search | `(10.1002/14651858.CD014418 OR 10.1002/14651858.CD015886):doi` |
 
 Notes:
 
-* Where a database has no PMID syntax in the table (Web of Science, Cochrane Library), the default setting uses the DOI for every paper. Papers that have no DOI are then left out, and the box says how many.
+* Where a database has no PMID syntax in the table (Cochrane Library: its accession-number field `:an` does not accept PMIDs), the default setting uses the DOI for every paper. Papers that have no DOI are then left out, and the box says how many.
 * In PubMed, PMIDs are written **without quotes**. In testing against NCBI's search service, `"12345678"[UID]` found nothing while `12345678[UID]` worked. DOIs need the quotes.
 * In CINAHL the PMID is written with the prefix `NLM`. In Embase.com the DOIs are written in lower case. The Cochrane Library search only finds Cochrane reviews, which have DOIs of the form `10.1002/14651858.…`.
 * When PMIDs and DOIs are combined, the two parts are joined with the database's OR into one line.
