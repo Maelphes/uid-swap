@@ -407,10 +407,14 @@ function toCsv(items, results) {
 // One entry per database interface. For PMIDs and DOIs: `term` is written once per identifier ({id}),
 // the terms are joined with `or`, and `wrap` surrounds the joined terms ({t}). Use null where no syntax is known.
 const SEARCH_DBS = {
-  pubmed:      { label: 'PubMed',                        or: ' OR ', pmid: { term: '{id}[UID]',   wrap: '{t}' },       doi: { term: '"{id}"[doi]', wrap: '{t}' } },
-  ovidmedline: { label: 'Ovid MEDLINE',                  or: ' or ', pmid: { term: '"{id}"',      wrap: '({t}).ui' }, doi: { term: '"{id}"',      wrap: '({t}).do' } },
-  ovidother:   { label: 'Ovid (other databases)',        or: ' or ', pmid: { term: '"{id}"',      wrap: '({t}).pm' }, doi: { term: '"{id}"',      wrap: '({t}).do' } },
-  embase:      { label: 'Embase.com',                    or: ' OR ', pmid: { term: "'{id}':ui",   wrap: '{t}' },       doi: null },
+  pubmed:      { label: 'PubMed',                                   or: ' OR ', pmid: { term: '{id}[UID]',      wrap: '{t}' },          doi: { term: '"{id}"[doi]',    wrap: '{t}' } },
+  ovidmedline: { label: 'Ovid MEDLINE',                             or: ' or ', pmid: { term: '"{id}"',         wrap: '({t}).ui' },    doi: { term: '"{id}"',         wrap: '({t}).do' } },
+  ovidother:   { label: 'Embase via Ovid (and other Ovid databases)', or: ' or ', pmid: { term: '"{id}"',       wrap: '({t}).pm.' },   doi: { term: '"{id}"',         wrap: '({t}).do' } },
+  embase:      { label: 'Embase.com',                               or: ' OR ', pmid: { term: "'{id}':ui",      wrap: '{t}' },          doi: { term: "'{id}':do", wrap: '{t}', lower: true } },
+  wos:         { label: 'Web of Science',                           or: ' OR ', pmid: null,                                              doi: { term: '"{id}"',         wrap: 'DO=({t})' } },
+  cinahl:      { label: 'CINAHL (EBSCOhost)',                       or: ' OR ', pmid: { term: '"NLM{id}"',      wrap: 'PM ({t})' },    doi: { term: '"{id}"',         wrap: 'DO ({t})' } },
+  scopus:      { label: 'Scopus',                                   or: ' OR ', pmid: { term: '{id}',           wrap: 'PMID ( {t} )' }, doi: { term: '"{id}"',        wrap: 'DOI ( {t} )' } },
+  cochrane:    { label: 'Cochrane Library (Cochrane reviews only)', or: ' OR ', pmid: null,                                              doi: { term: '{id}',           wrap: '({t}):doi' } },
 };
 // Collect the seed papers from the lookup results: one {pmid, doi} per paper. Papers that were found contribute what the
 // record says; DOIs or PMIDs that you entered but the service did not find are kept as entered. Ambiguous, failed and
@@ -430,16 +434,19 @@ function seedIds(items, results) {
   }
   return { seeds, skipped };
 }
-// mode: 'pmid' | 'doi' | 'pmid+doi' (DOIs only for papers without a PMID). Returns {text, nPmid, nDoi, missing}.
+// mode: 'pmid' | 'doi' | 'pmid+doi' (DOIs only for papers without a PMID). A database without PMID syntax is searched by DOI
+// for every paper in 'pmid+doi' mode (and vice versa). Returns {text, nPmid, nDoi, missing, uncovered}.
 function buildSearch(dbId, mode, seeds) {
   const db = SEARCH_DBS[dbId];
-  const pm = mode === 'doi' ? [] : seeds.map(x => x.pmid).filter(Boolean);
-  const dd = mode === 'pmid' ? [] : seeds.filter(x => mode === 'doi' || !x.pmid).map(x => x.doi).filter(Boolean);
-  const part = (spec, ids) => spec.wrap.replace('{t}', ids.map(id => spec.term.replace('{id}', id)).join(db.or));
-  const parts = []; let missing = '';
-  if (pm.length) { if (db.pmid) parts.push(part(db.pmid, pm)); else missing = 'PMID'; }
-  if (dd.length) { if (db.doi) parts.push(part(db.doi, dd)); else missing = missing ? 'PMID and DOI' : 'DOI'; }
-  return { text: parts.join(db.or), nPmid: db.pmid ? pm.length : 0, nDoi: db.doi ? dd.length : 0, missing };
+  if (mode === 'pmid+doi' && !db.pmid) mode = 'doi';
+  if (mode === 'pmid+doi' && !db.doi) mode = 'pmid';
+  const pmSeeds = mode === 'doi' ? [] : seeds.filter(x => x.pmid);
+  const ddSeeds = mode === 'pmid' ? [] : seeds.filter(x => x.doi && (mode === 'doi' || !x.pmid));
+  const part = (spec, ids) => spec.wrap.replace('{t}', ids.map(id => spec.term.replace('{id}', spec.lower ? id.toLowerCase() : id)).join(db.or));
+  const parts = [], covered = new Set(); let missing = '';
+  if (pmSeeds.length) { if (db.pmid) { parts.push(part(db.pmid, pmSeeds.map(x => x.pmid))); pmSeeds.forEach(x => covered.add(x)); } else missing = 'PMID'; }
+  if (ddSeeds.length) { if (db.doi) { parts.push(part(db.doi, ddSeeds.map(x => x.doi))); ddSeeds.forEach(x => covered.add(x)); } else missing = missing ? 'PMID and DOI' : 'DOI'; }
+  return { text: parts.join(db.or), nPmid: db.pmid ? pmSeeds.length : 0, nDoi: db.doi ? ddSeeds.length : 0, missing, uncovered: seeds.length - covered.size };
 }
 // </core>
 
@@ -604,6 +611,7 @@ if (typeof document !== 'undefined') (() => {
     const bits = [];
     if (r.text) bits.push(`${seeds.length} seed paper${seeds.length === 1 ? '' : 's'}: ${r.nPmid} PMID${r.nPmid === 1 ? '' : 's'}${r.nDoi ? `, ${r.nDoi} DOI${r.nDoi === 1 ? '' : 's'}` : ''}; ${r.text.length} characters`);
     if (r.missing) bits.push(`No ${r.missing} syntax is configured for this database yet.`);
+    if (r.text && r.uncovered) bits.push(`${r.uncovered} paper${r.uncovered === 1 ? '' : 's'} cannot be searched with these settings (no usable PMID or DOI).`);
     if (skipped) bits.push(`${skipped} input${skipped === 1 ? '' : 's'} left out (ambiguous, failed or without PMID/DOI).`);
     $('sInfo').textContent = bits.join(' ');
     $('sCopy').disabled = !r.text;

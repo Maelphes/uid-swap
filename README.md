@@ -93,13 +93,20 @@ Papers are included once, even if you entered them as a DOI, a PMID and a PMCID.
 |---|---|---|
 | PubMed | `12345678[UID] OR 23456789[UID]` | `"10.1/a"[doi] OR "10.1/b"[doi]` |
 | Ovid MEDLINE | `("12345678" or "23456789").ui` | `("10.1/a" or "10.1/b").do` |
-| Ovid (other databases) | `("12345678" or "23456789").pm` | `("10.1/a" or "10.1/b").do` |
-| Embase.com | `'12345678':ui OR '23456789':ui` | not configured yet |
+| Embase via Ovid (and other Ovid databases) | `("12345678" or "23456789").pm.` | `("10.1/a" or "10.1/b").do` |
+| Embase.com | `'12345678':ui OR '23456789':ui` | `'10.1/a':do OR '10.1/b':do` |
+| Web of Science | no PMID search | `DO=("10.1/a" OR "10.1/b")` |
+| CINAHL (EBSCOhost) | `PM ("NLM12345678" OR "NLM23456789")` | `DO ("10.1/a" OR "10.1/b")` |
+| Scopus | `PMID ( 12345678 OR 23456789 )` | `DOI ( "10.1/a" OR "10.1/b" )` |
+| Cochrane Library | no PMID search | `(10.1002/14651858.CD014418 OR 10.1002/14651858.CD015886):doi` |
 
 Notes:
 
+* Where a database has no PMID syntax in the table (Web of Science, Cochrane Library), the default setting uses the DOI for every paper. Papers that have no DOI are then left out, and the box says how many.
 * In PubMed, PMIDs are written **without quotes**. In testing against NCBI's search service, `"12345678"[UID]` found nothing while `12345678[UID]` worked. DOIs need the quotes.
-* The PubMed syntax was tested against NCBI's service. The Ovid and Embase.com syntax could not be tested automatically, so please try it with a few known papers first and report problems as a GitHub issue.
+* In CINAHL the PMID is written with the prefix `NLM`. In Embase.com the DOIs are written in lower case. The Cochrane Library search only finds Cochrane reviews, which have DOIs of the form `10.1002/14651858.…`.
+* When PMIDs and DOIs are combined, the two parts are joined with the database's OR into one line.
+* The PubMed syntax was tested against NCBI's service. The other syntaxes were supplied from working searches by the maintainer and are checked by an automatic test that they reproduce those strings exactly. The tool cannot test them against the databases themselves, which need a subscription. If a string misbehaves, please report it as a GitHub issue.
 * To add or correct a database, edit the `SEARCH_DBS` table in `index.html`: each entry states how one identifier is written, what joins them, and what wraps the group.
 
 ## How it works, in simple terms
