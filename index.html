@@ -200,8 +200,11 @@ function extractIds(text) {
   const add = (type, key, label) => { const id = type + '|' + key; if (!out.has(id)) out.set(id, { type, key, label }); };
   const RE = /(10\.\d{4,9}(?:\/|%2F)(?:(?![,;]\s*(?:PMC\d|10\.\d{4,9}[\/%])|[&?][A-Za-z_]+=)[^\s"'<>])+)|\b(PMC\d{1,9})\b|(?:\bPMID\b|\bPubMed(?:\s*ID)?\b)\s*[:#=]?\s*(\d{1,9})\b|pubmed(?:\.ncbi\.nlm\.nih\.gov)?\/(\d{1,9})\b/gi;
   for (const line of text.split(/\r?\n/)) {
-    if (/^\s*\d{5,9}(?:\s*[,;\s]\s*\d{5,9})*\s*[,;]?\s*$/.test(line)) {
-      for (const n of line.split(/[,;\s]+/).filter(Boolean)) add('pmid', n.replace(/^0+/, ''), n.replace(/^0+/, ''));
+    // A line that is only a list of numbers counts as PMIDs. Separators may be commas, semicolons, spaces, OR, and
+    // search-string decoration such as quotes, parentheses, [UID]/[PMID] tags or .ui/.pm/:ui suffixes.
+    const flat = line.replace(/\[(?:uid|pmid)\]|\.(?:ui|pm)\b|:(?:ui|pm)\b/gi, ' ').replace(/\bOR\b|["'()|]/gi, ' ');
+    if (/^[\s,;]*\d{5,9}(?:[\s,;]+\d{5,9})*[\s,;]*$/.test(flat)) {
+      for (const n of flat.split(/[\s,;]+/).filter(Boolean)) add('pmid', n.replace(/^0+/, ''), n.replace(/^0+/, ''));
       continue;
     }
     for (const m of line.matchAll(RE)) {
@@ -458,7 +461,7 @@ if (typeof document !== 'undefined') (() => {
     items = extractIds($('input').value);
     const n = items.length, service = $('service').value;
     const by = t => items.filter(i => i.type === t).length;
-    $('count').textContent = n ? `${n} unique identifier${n === 1 ? '' : 's'}: ${by('doi')} DOI, ${by('pmid')} PMID, ${by('pmcid')} PMCID` : '';
+    $('count').textContent = n ? `${n} unique identifier${n === 1 ? '' : 's'}: ${by('doi')} DOI, ${by('pmid')} PMID, ${by('pmcid')} PMCID` : ($('input').value.trim() ? 'No DOI, PMID or PMCID recognised. A PMID on its own needs 5 to 9 digits, or a label such as "PMID: 123456".' : '');
     const req = planRequests(items, service);
     const secs = Math.ceil(req * SERVICES[service].interval({ apiKey: $('apikey').value.trim() }) / 1000);
     $('plan').textContent = n ? `≈ ${req} request${req === 1 ? '' : 's'}, about ${secs} s` : '';

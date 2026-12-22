@@ -58,7 +58,7 @@ When you have a reference list and need the matching identifiers, for example to
 |---|---|
 | **DOI** | `10.1186/s12871-021-01362-1`, `doi:10.…`, `https://doi.org/10.…`, `https://dx.doi.org/10.…` (also `http://`, and URL-encoded `10.1002%2F…`). Upper/lower case is ignored. |
 | **PMCID** | `PMC8173983` (case-insensitive), also inside PMC links such as `https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8173983/` |
-| **PMID** | a line containing only digits (5 to 9 digits; several can share a line, separated by commas, semicolons or spaces), `PMID: 34082712`, `PubMed ID 34082712`, or a PubMed link such as `https://pubmed.ncbi.nlm.nih.gov/34082712/` |
+| **PMID** | a line containing only numbers (5 to 9 digits each; several can share a line, separated by commas, semicolons, spaces or `OR`, so a list such as `43209274 OR 43209193` works, and so do search strings like `12345678[UID] OR 23456789[UID]` or `("12345678" or "23456789").ui`), `PMID: 34082712`, `PubMed ID 34082712`, or a PubMed link such as `https://pubmed.ncbi.nlm.nih.gov/34082712/` |
 
 Notes:
 
