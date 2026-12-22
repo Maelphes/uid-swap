@@ -78,6 +78,29 @@ Notes:
 | error | The request kept failing (network problem, service overloaded). This does **not** mean the identifier is missing. Use *Retry failed*. |
 | skipped | You cancelled before this identifier was processed. |
 
+## Optional: search string for testing a search strategy against seed papers
+
+Below the results table there is a collapsible box that chains the retrieved identifiers into one search string, to be pasted into a database. Searching for a set of known "seed" papers is a quick way to check that a database really contains them, and that a search strategy would find them.
+
+1. Choose the **database / interface**.
+2. Choose which identifiers to use: **PMIDs, plus DOIs for papers without a PMID** (default; handy for databases such as Embase that index papers PubMed does not), **PMIDs only**, or **DOIs only**.
+3. Copy the string, run it, and compare the number of hits with the number of seed papers. Fewer hits than seeds usually means some papers are not indexed in that database, or the identifier is not searchable there.
+
+Papers are included once, even if you entered them as a DOI, a PMID and a PMCID. Inputs that are ambiguous or failed are left out, and the box says how many.
+
+| Database / interface | PMIDs | DOIs |
+|---|---|---|
+| PubMed | `12345678[UID] OR 23456789[UID]` | `"10.1/a"[doi] OR "10.1/b"[doi]` |
+| Ovid MEDLINE | `("12345678" or "23456789").ui` | `("10.1/a" or "10.1/b").do` |
+| Ovid (other databases) | `("12345678" or "23456789").pm` | `("10.1/a" or "10.1/b").do` |
+| Embase.com | `'12345678':ui OR '23456789':ui` | not configured yet |
+
+Notes:
+
+* In PubMed, PMIDs are written **without quotes**. In testing against NCBI's search service, `"12345678"[UID]` found nothing while `12345678[UID]` worked. DOIs need the quotes.
+* The PubMed syntax was tested against NCBI's service. The Ovid and Embase.com syntax could not be tested automatically, so please try it with a few known papers first and report problems as a GitHub issue.
+* To add or correct a database, edit the `SEARCH_DBS` table in `index.html`: each entry states how one identifier is written, what joins them, and what wraps the group.
+
 ## How it works, in simple terms
 
 The page is a small program that talks directly to the public APIs of the chosen service. No data passes through any server of ours.

@@ -49,6 +49,9 @@
   .inline { display:inline-flex; gap:6px; align-items:center; font-weight:400; margin:0; }
   #msg { margin-top:8px; min-height:1.4em; }
   th.target, td.target { background:rgba(31,111,235,.10); font-weight:600; }
+  .searchbox { margin-top:16px; border:1px solid var(--line); border-radius:8px; padding:12px 14px; color:var(--fg); font-size:inherit; }
+  .searchbox summary { cursor:pointer; }
+  #sout { min-height:90px; margin-top:12px; font-size:13px; }
   .tag { font-size:11px; color:var(--muted); border:1px solid var(--line); border-radius:4px; padding:0 4px; margin-right:6px; text-transform:uppercase; }
 </style>
 <script>try { var t = localStorage.getItem('uid-swap-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
@@ -138,6 +141,27 @@
       <thead><tr><th>Input</th><th data-f="doi">DOI</th><th data-f="pmid">PMID</th><th data-f="pmcid">PMCID</th><th>Status</th></tr></thead>
       <tbody id="tbody"></tbody>
     </table></div>
+
+    <details id="searchBox" class="searchbox">
+      <summary><b>Optional: search string for testing a search strategy against these seed papers</b></summary>
+      <div class="row">
+        <div>
+          <label for="sdb">Database / interface</label>
+          <select id="sdb"></select>
+        </div>
+        <div>
+          <label for="smode">Identifiers to use</label>
+          <select id="smode">
+            <option value="pmid+doi">PMIDs, plus DOIs for papers without a PMID</option>
+            <option value="pmid">PMIDs only</option>
+            <option value="doi">DOIs only</option>
+          </select>
+        </div>
+      </div>
+      <textarea id="sout" readonly rows="4" aria-label="Search string"></textarea>
+      <div class="actions"><button id="sCopy" type="button">Copy search string</button><span id="sInfo" class="hint"></span></div>
+      <p class="hint">Run the string in the database and compare the number of hits with the number of seed papers. Fewer hits than seeds usually means some papers are not indexed in that database, or the identifier is not searchable there.</p>
+    </details>
   </section>
   <footer class="hint" style="text-align:center">
     <p>Free, non-commercial tool with no server of its own and no analytics. Your identifiers are sent from your browser directly to the service you select. If you enter an email or NCBI API key, it is sent only to the service that uses it (NCBI, and for the email also OpenAlex) and saved in your browser only if you tick "Remember". The page itself is hosted by GitHub Pages, which may log visits.</p>
@@ -376,6 +400,44 @@ function toCsv(items, results) {
   }
   return lines.join('\n') + '\n';
 }
+// ----- Search strings for testing a search strategy against seed papers -----
+// One entry per database interface. For PMIDs and DOIs: `term` is written once per identifier ({id}),
+// the terms are joined with `or`, and `wrap` surrounds the joined terms ({t}). Use null where no syntax is known.
+const SEARCH_DBS = {
+  pubmed:      { label: 'PubMed',                        or: ' OR ', pmid: { term: '{id}[UID]',   wrap: '{t}' },       doi: { term: '"{id}"[doi]', wrap: '{t}' } },
+  ovidmedline: { label: 'Ovid MEDLINE',                  or: ' or ', pmid: { term: '"{id}"',      wrap: '({t}).ui' }, doi: { term: '"{id}"',      wrap: '({t}).do' } },
+  ovidother:   { label: 'Ovid (other databases)',        or: ' or ', pmid: { term: '"{id}"',      wrap: '({t}).pm' }, doi: { term: '"{id}"',      wrap: '({t}).do' } },
+  embase:      { label: 'Embase.com',                    or: ' OR ', pmid: { term: "'{id}':ui",   wrap: '{t}' },       doi: null },
+};
+// Collect the seed papers from the lookup results: one {pmid, doi} per paper. Papers that were found contribute what the
+// record says; DOIs or PMIDs that you entered but the service did not find are kept as entered. Ambiguous, failed and
+// unresolved PMCID-only inputs are counted in `skipped`.
+function seedIds(items, results) {
+  const seeds = [], seenP = new Set(), seenD = new Set(); let skipped = 0;
+  for (const it of items) {
+    const r = results.get(it.type + '|' + it.key);
+    let pmid = '', doi = '';
+    if (r && r.status === 'found') { pmid = r.recs[0].pmid; doi = r.recs[0].doi || (it.type === 'doi' ? it.label : ''); }
+    else if (r && r.status === 'notfound') { if (it.type === 'doi') doi = it.label; else if (it.type === 'pmid') pmid = it.key; }
+    if (!pmid && !doi) { skipped++; continue; }
+    if ((pmid && seenP.has(pmid)) || (doi && seenD.has(doi.toLowerCase()))) continue;   // duplicate paper
+    if (pmid) seenP.add(pmid);
+    if (doi) seenD.add(doi.toLowerCase());
+    seeds.push({ pmid, doi });
+  }
+  return { seeds, skipped };
+}
+// mode: 'pmid' | 'doi' | 'pmid+doi' (DOIs only for papers without a PMID). Returns {text, nPmid, nDoi, missing}.
+function buildSearch(dbId, mode, seeds) {
+  const db = SEARCH_DBS[dbId];
+  const pm = mode === 'doi' ? [] : seeds.map(x => x.pmid).filter(Boolean);
+  const dd = mode === 'pmid' ? [] : seeds.filter(x => mode === 'doi' || !x.pmid).map(x => x.doi).filter(Boolean);
+  const part = (spec, ids) => spec.wrap.replace('{t}', ids.map(id => spec.term.replace('{id}', id)).join(db.or));
+  const parts = []; let missing = '';
+  if (pm.length) { if (db.pmid) parts.push(part(db.pmid, pm)); else missing = 'PMID'; }
+  if (dd.length) { if (db.doi) parts.push(part(db.doi, dd)); else missing = missing ? 'PMID and DOI' : 'DOI'; }
+  return { text: parts.join(db.or), nPmid: db.pmid ? pm.length : 0, nDoi: db.doi ? dd.length : 0, missing };
+}
 // </core>
 
 // ---------- UI ----------
@@ -456,6 +518,7 @@ if (typeof document !== 'undefined') (() => {
     $('retryBtn').hidden = !(c.error || c.skipped);
     const has = fieldList(items, results, f, false).length > 0;
     $('copyBtn').disabled = $('dlPmid').disabled = !has;
+    updateSearch();
   }
 
   async function run() {
@@ -529,6 +592,21 @@ if (typeof document !== 'undefined') (() => {
   };
   mq.addEventListener('change', paintThemeBtn);
   paintThemeBtn();
+  // Search string for seed papers
+  for (const [id, db] of Object.entries(SEARCH_DBS)) $('sdb').add(new Option(db.label, id));
+  function updateSearch() {
+    const { seeds, skipped } = seedIds(items, results);
+    const r = buildSearch($('sdb').value, $('smode').value, seeds);
+    $('sout').value = r.text;
+    const bits = [];
+    if (r.text) bits.push(`${seeds.length} seed paper${seeds.length === 1 ? '' : 's'}: ${r.nPmid} PMID${r.nPmid === 1 ? '' : 's'}${r.nDoi ? `, ${r.nDoi} DOI${r.nDoi === 1 ? '' : 's'}` : ''}; ${r.text.length} characters`);
+    if (r.missing) bits.push(`No ${r.missing} syntax is configured for this database yet.`);
+    if (skipped) bits.push(`${skipped} input${skipped === 1 ? '' : 's'} left out (ambiguous, failed or without PMID/DOI).`);
+    $('sInfo').textContent = bits.join(' ');
+    $('sCopy').disabled = !r.text;
+  }
+  $('sdb').onchange = $('smode').onchange = updateSearch;
+  $('sCopy').onclick = async () => { await navigator.clipboard.writeText($('sout').value); $('sInfo').textContent = 'Copied.'; };
   updateService(); updateOutput();
 })();
 </script>
