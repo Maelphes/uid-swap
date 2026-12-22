@@ -49,8 +49,7 @@
   .inline { display:inline-flex; gap:6px; align-items:center; font-weight:400; margin:0; }
   #msg { margin-top:8px; min-height:1.4em; }
   th.target, td.target { background:rgba(31,111,235,.10); font-weight:600; }
-  .searchbox { margin-top:16px; border:1px solid var(--line); border-radius:8px; padding:12px 14px; color:var(--fg); font-size:inherit; }
-  .searchbox summary { cursor:pointer; }
+  h2 { font-size:1.05rem; margin:0 0 6px; }
   #sout { min-height:90px; margin-top:12px; font-size:13px; }
   .tag { font-size:11px; color:var(--muted); border:1px solid var(--line); border-radius:4px; padding:0 4px; margin-right:6px; text-transform:uppercase; }
 </style>
@@ -142,27 +141,29 @@
       <tbody id="tbody"></tbody>
     </table></div>
 
-    <details id="searchBox" class="searchbox">
-      <summary><b>Optional: search string for testing a search strategy against these seed papers</b></summary>
-      <div class="row">
-        <div>
-          <label for="sdb">Database / interface</label>
-          <select id="sdb"></select>
-        </div>
-        <div>
-          <label for="smode">Identifiers to use</label>
-          <select id="smode">
-            <option value="pmid+doi">PMIDs, plus DOIs for papers without a PMID</option>
-            <option value="both">Both PMIDs and DOIs for every paper (most thorough)</option>
-            <option value="pmid">PMIDs only</option>
-            <option value="doi">DOIs only</option>
-          </select>
-        </div>
+  </section>
+
+  <section id="searchBox">
+    <h2>Search string for testing a search strategy against seed papers <span class="hint">(optional)</span></h2>
+    <p class="hint" style="margin-top:0">Chains the PMIDs and DOIs found above into one string that you can paste into a database. Run a lookup first.</p>
+    <div class="row">
+      <div>
+        <label for="sdb">Database / interface</label>
+        <select id="sdb"></select>
       </div>
-      <textarea id="sout" readonly rows="4" aria-label="Search string"></textarea>
-      <div class="actions"><button id="sCopy" type="button">Copy search string</button><span id="sInfo" class="hint"></span></div>
-      <p class="hint">Run the string in the database and compare the number of hits with the number of seed papers. Fewer hits than seeds usually means some papers are not indexed in that database, or the identifier is not searchable there.</p>
-    </details>
+      <div>
+        <label for="smode">Identifiers to use</label>
+        <select id="smode">
+          <option value="pmid+doi">PMIDs, plus DOIs for papers without a PMID</option>
+          <option value="both">Both PMIDs and DOIs for every paper (most thorough)</option>
+          <option value="pmid">PMIDs only</option>
+          <option value="doi">DOIs only</option>
+        </select>
+      </div>
+    </div>
+    <textarea id="sout" readonly rows="4" aria-label="Search string" placeholder="The search string appears here after a lookup."></textarea>
+    <div class="actions"><button id="sCopy" type="button" disabled>Copy search string</button><span id="sInfo" class="hint"></span></div>
+    <p class="hint">Run the string in the database and compare the number of hits with the number of seed papers. Fewer hits than seeds usually means some papers are not indexed in that database, or the identifier is not searchable there.</p>
   </section>
   <footer class="hint" style="text-align:center">
     <p>Free, non-commercial tool with no server of its own and no analytics. Your identifiers are sent from your browser directly to the service you select. If you enter an email or NCBI API key, it is sent only to the service that uses it (NCBI, and for the email also OpenAlex) and saved in your browser only if you tick "Remember". The page itself is hosted by GitHub Pages, which may log visits.</p>
@@ -425,6 +426,7 @@ function seedIds(items, results) {
   const seeds = [], seenP = new Set(), seenD = new Set(); let skipped = 0;
   for (const it of items) {
     const r = results.get(it.type + '|' + it.key);
+    if (!r) continue;                                   // not looked up (yet)
     let pmid = '', doi = '';
     if (r && r.status === 'found') { pmid = r.recs[0].pmid; doi = r.recs[0].doi || (it.type === 'doi' ? it.label : ''); }
     else if (r && r.status === 'notfound') { if (it.type === 'doi') doi = it.label; else if (it.type === 'pmid') pmid = it.key; }
@@ -477,6 +479,7 @@ if (typeof document !== 'undefined') (() => {
     const secs = Math.ceil(req * SERVICES[service].interval({ apiKey: $('apikey').value.trim() }) / 1000);
     $('plan').textContent = n ? `≈ ${req} request${req === 1 ? '' : 's'}, about ${secs} s` : '';
     $('go').disabled = !n;
+    updateSearch();
   }
   function updateService() {
     const s = $('service').value;

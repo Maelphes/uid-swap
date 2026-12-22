@@ -81,7 +81,7 @@ Notes:
 
 ## Optional: search string for testing a search strategy against seed papers
 
-Below the results table there is a collapsible box that chains the retrieved identifiers into one search string, to be pasted into a database. Searching for a set of known "seed" papers is a quick way to check that a database really contains them, and that a search strategy would find them.
+Below the results table there is a separate, always visible box that chains the retrieved identifiers into one search string, to be pasted into a database. Searching for a set of known "seed" papers is a quick way to check that a database really contains them, and that a search strategy would find them.
 
 1. Choose the **database / interface**.
 2. Choose which identifiers to use: **PMIDs, plus DOIs for papers without a PMID** (default; handy for databases such as Embase that index papers PubMed does not), **both PMIDs and DOIs for every paper** (the most thorough choice: a paper is found if either identifier is indexed, which helps when a database record lacks one of them), **PMIDs only**, or **DOIs only**.
