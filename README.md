@@ -83,7 +83,8 @@ Notes:
 
 * **Table and CSV:** one row per *unique* identifier, in the order in which each identifier first appears in your input. Gaps are kept: an identifier that was not found still has its row, with empty cells and the status `not found`, so you can see exactly where the gaps are.
 * **Copied or downloaded list:** contains only the identifiers that were found. It has **no placeholders for gaps**. With *Sort and deduplicate the list* ticked (the default) it is sorted (numerically for PMIDs and PMCIDs, alphabetically for DOIs) and repeated values appear once. With the box unticked it keeps the order of your input.
-* **Lines do not map one to one onto rows.** Duplicates are merged into the first occurrence, lines without a recognisable identifier are ignored, and a line with several identifiers gives several rows. If you need a result for every input line, use the CSV.
+* **Lines do not map one to one onto rows.** Duplicates are merged into the first occurrence, lines without a recognisable identifier are ignored, and a line with several identifiers gives several rows. If you need a result for every input line, tick **One line per input line** (see below) or use the CSV.
+* **One line per input line (optional):** with this box ticked, the copied or downloaded list has exactly one line for every line you entered, so it can be pasted next to your original column. A line is blank when it has no identifier, when the identifier was not found (or the record lacks the field you asked for), or when the match is ambiguous. Repeated input lines repeat their result, and a line with several identifiers uses the first one. Your own blank lines stay blank, and sorting and deduplicating are switched off, because they would destroy the alignment.
 * **Several inputs, one article:** if the same article is entered in different forms (say as a DOI and as a PMID), each form has its own row, because each was entered. Only the deduplicated list merges them.
 
 Example (input, then results):
@@ -98,7 +99,7 @@ HTTPS://DOI.ORG/10.1186/S12871-021-01362-1   ← duplicate of line 1, merged
 a comment line                      ← ignored
 ```
 
-The table has five rows (lines 1 to 4 and the PMID), the PMID list gives `17197840, 32767477, 34082712` when sorted and `34082712, 32767477, 17197840` when not, and the two gaps appear only in the table and the CSV.
+The table has five rows (lines 1 to 4 and the PMID), the PMID list gives `17197840, 32767477, 34082712` when sorted and `34082712, 32767477, 17197840` when not, and the two gaps appear only in the table and the CSV. With *One line per input line* ticked, the same input gives seven lines: `34082712`, blank, `32767477`, blank, `34082712`, `17197840`, blank (the comment line).
 
 ### What happens if a DOI does not exist or has no PMID
 

@@ -439,13 +439,14 @@
       <!-- Result options and export buttons -->
       <div class="actions">
         <label class="inline"><input type="checkbox" id="dedup" checked> Sort and deduplicate the list</label>
+        <label class="inline"><input type="checkbox" id="perLine"> One line per input line (blank where not found)</label>
         <button id="copyBtn" type="button">Copy list</button>
         <button id="dlPmid" type="button">Download list (.txt)</button>
         <button id="dlCsv" type="button">Download table (.csv)</button>
         <button id="retryBtn" type="button" hidden>Retry failed</button>
       </div>
       <!-- Results table -->
-      <p class="hint" style="margin:10px 0 0">Rows follow the order of your input (duplicates merged, lines without an identifier ignored). The copied or downloaded list leaves out identifiers that were not found, and is also sorted while "Sort and deduplicate" is ticked. The CSV keeps every row, in input order.</p>
+      <p class="hint" style="margin:10px 0 0">Rows follow the order of your input (duplicates merged, lines without an identifier ignored). The copied or downloaded list leaves out identifiers that were not found, and is also sorted while "Sort and deduplicate" is ticked. Tick "One line per input line" to get exactly one line for every line you entered, blank where nothing was found, so the result lines up with your original list. The CSV keeps every row, in input order.</p>
     <div class="tablewrap"><table>
         <thead><tr><th>Input</th><th data-f="doi">DOI</th><th data-f="pmid">PMID</th><th data-f="pmcid">PMCID</th><th>Status</th></tr></thead>
         <tbody id="tbody"></tbody>
@@ -712,6 +713,19 @@
       const num = s => +s.replace(/\D/g, '');
       return field === 'doi' ? uniq.sort((a, b) => a.localeCompare(b)) : uniq.sort((a, b) => num(a) - num(b));
     }
+    // One output line per input line, for pasting next to the original column. Blank where the line has no identifier,
+    // the identifier was not found (or the record lacks the field), or the match is ambiguous. A line with several
+    // identifiers uses the first one. Repeated lines repeat their result.
+    function lineList(text, results, field) {
+      const lines = text.split(/\r?\n/);
+      if (lines.length && lines[lines.length - 1] === '') lines.pop();     // the empty piece after a final newline
+      return lines.map(line => {
+        const ids = extractIds(line);
+        if (!ids.length) return '';
+        const r = results.get(ids[0].type + '|' + ids[0].key);
+        return r && r.status === 'found' ? fieldValues(r, field).join(';') : '';
+      });
+    }
     const csvCell = s => {
       s = String(s);
       // Spreadsheet programs run cells that start with = + - @ as formulas; a leading ' makes them plain text.
@@ -873,6 +887,7 @@
         if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('msg').textContent = 'That email address looks invalid; please fix or clear it.'; finish(); return; }
         persist();
         const t0 = Date.now();
+        lastText = $('input').value;
         results = await resolveAll(items, {
           service: $('service').value, email, apiKey: $('apikey').value.trim(), cache, signal: controller.signal,
           onNote: n => { $('msg').textContent = n; },
@@ -890,7 +905,11 @@
         a.href = URL.createObjectURL(new Blob([text], { type }));
         a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       }
-      const list = () => fieldList(items, results, $('output').value, $('dedup').checked);
+      // The text that was looked up, so "one line per input line" still matches if the input box is edited afterwards.
+      let lastText = '';
+      const perLine = () => $('perLine').checked;
+      const list = () => perLine() ? lineList(lastText, results, $('output').value)
+                                   : fieldList(items, results, $('output').value, $('dedup').checked);
 
       // ----- Remembered email and key (localStorage, only if "Remember" is ticked) -----
       function persist() {
@@ -913,7 +932,8 @@
       $('go').onclick = run;
       $('retryBtn').onclick = run; // cached successes are reused; only failed/skipped identifiers hit the network
       $('cancel').onclick = () => controller && controller.abort();
-      $('copyBtn').onclick = async () => { await navigator.clipboard.writeText(list().join('\n')); $('msg').textContent = `Copied ${list().length} ${FIELD[$('output').value]}s.`; };
+      $('copyBtn').onclick = async () => { await navigator.clipboard.writeText(list().join('\n')); const n = list().filter(Boolean).length; $('msg').textContent = `Copied ${perLine() ? list().length + ' lines (' + n + ' with a result)' : n + ' ' + FIELD[$('output').value] + 's'}.`; };
+      $('perLine').onchange = () => { $('dedup').disabled = perLine(); };
       $('dlPmid').onclick = () => download(`${$('output').value}s.txt`, list().join('\n') + '\n', 'text/plain');
       $('dlCsv').onclick = () => download('identifiers.csv', toCsv(items, results), 'text/csv');
       // ----- Light/dark theme toggle -----
