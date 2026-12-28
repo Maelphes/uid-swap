@@ -366,7 +366,7 @@
     </div>
     <!-- Tagline and short description -->
     <p class="sub" style="margin-top:-2px;font-weight:600">Convert between DOI, PMID and PMCID</p>
-    <p class="sub">Paste a mixed list of DOIs, PMIDs and PMCIDs (or load a file), pick a service and the identifier you want back. Everything runs in your browser; identifiers are sent only to the service you select.</p>
+    <p class="sub">Paste a mixed list of DOIs, PMIDs and PMCIDs (or load a file), pick a service, then copy or download the PMIDs, PMCIDs or DOIs you need. Everything runs in your browser; identifiers are sent only to the service you select.</p>
 
     <!-- Input and settings -->
     <section>
@@ -385,15 +385,6 @@
       <!-- Settings -->
       <h2>Search settings</h2>
       <div class="row">
-        <div>
-          <label for="order">Order of the results</label>
-          <select id="order">
-            <option value="keep">Keep input order (skip empty lines)</option>
-            <option value="line">Keep input order (all lines)</option>
-            <option value="sort">Sort and deduplicate</option>
-          </select>
-          <div class="hint" id="orderHint"></div>
-        </div>
         <div>
           <label for="service">Service</label>
           <select id="service">
@@ -450,36 +441,32 @@
         <span class="ok" id="sFound"></span><span class="warn" id="sNot"></span><span class="warn" id="sMulti"></span><span class="bad" id="sErr"></span>
         <button id="retryBtn" type="button" hidden>Retry failed</button>
       </div>
-      <!-- Which identifier to return: highlights its column and picks the exported list -->
-      <div class="row" style="margin:0 0 12px">
-        <div style="flex:0 1 320px">
-          <label for="output">Return</label>
-          <select id="output">
-            <option value="pmid">PMID</option>
-            <option value="pmcid">PMCID</option>
-            <option value="doi">DOI</option>
-          </select>
-          <div class="hint">The table always shows all three. This highlights one column and picks the list to export.</div>
-        </div>
-      </div>
       <!-- Results table -->
       <div class="tablewrap"><table>
-        <thead><tr><th>Input</th><th data-f="doi">DOI</th><th data-f="pmid">PMID</th><th data-f="pmcid">PMCID</th><th>Status</th></tr></thead>
+        <thead><tr><th>Input</th><th>DOI</th><th>PMID</th><th>PMCID</th><th>Status</th></tr></thead>
         <tbody id="tbody"></tbody>
       </table></div>
       <hr class="rule">
-      <!-- Export buttons and notes on what they contain -->
+      <!-- Export: every list and the table, each with its own buttons -->
       <h2>Export</h2>
-      <div class="actions">
-        <button id="copyBtn" type="button">Copy list</button>
-        <button id="dlPmid" type="button">Download list (.txt)</button>
-        <button id="dlCsv" type="button">Download table (.csv)</button>
+      <div style="max-width:320px">
+        <label for="order">List format</label>
+        <select id="order">
+          <option value="keep">Found identifiers only, in input order</option>
+          <option value="line">One line per input line (blank where not found)</option>
+          <option value="sort">Found identifiers only, sorted, no duplicates</option>
+        </select>
       </div>
-      <ul class="hint notes">
-        <li><b>Table:</b> one row per unique identifier, in the order set under "Order of the results". Duplicates are merged and lines without an identifier are ignored.</li>
-        <li><b>Copied or downloaded list:</b> only the identifiers that were found, with no placeholder for gaps (unless you chose "Keep input order (all lines)").</li>
-        <li><b>CSV:</b> every row, including those not found, in table order.</li>
-      </ul>
+      <div class="hint" id="orderHint"></div>
+      <div class="tablewrap" style="margin-top:12px"><table class="exports">
+        <thead><tr><th>What</th><th>Available</th><th>Copy or download</th></tr></thead>
+        <tbody>
+          <tr><td>PMID list</td><td id="cnt-pmid"></td><td><button type="button" data-copy="pmid">Copy</button> <button type="button" data-dl="pmid">Download (.txt)</button></td></tr>
+          <tr><td>PMCID list</td><td id="cnt-pmcid"></td><td><button type="button" data-copy="pmcid">Copy</button> <button type="button" data-dl="pmcid">Download (.txt)</button></td></tr>
+          <tr><td>DOI list</td><td id="cnt-doi"></td><td><button type="button" data-copy="doi">Copy</button> <button type="button" data-dl="doi">Download (.txt)</button></td></tr>
+          <tr><td>Table (all rows, all columns)</td><td id="cnt-all"></td><td><button type="button" id="dlCsv">Download (.csv)</button></td></tr>
+        </tbody>
+      </table></div>
     </section>
 
     <!-- Optional: search string for testing a search strategy against the seed papers -->
@@ -777,17 +764,6 @@
       const num = s => +s.replace(/\D/g, '');
       return field === 'doi' ? uniq.sort((a, b) => a.localeCompare(b)) : uniq.sort((a, b) => num(a) - num(b));
     }
-    // The rows in display order. 'sort' orders them by the chosen field (numbers for PMID and PMCID, alphabetical for DOI);
-    // rows without a value stay at the end, in input order. Any other mode keeps the input order.
-    function orderItems(items, results, field, mode) {
-      if (mode !== 'sort') return items;
-      const val = it => fieldValues(results.get(it.type + '|' + it.key), field)[0];
-      const num = s => +s.replace(/\D/g, '');
-      const cmp = field === 'doi' ? (a, b) => a.localeCompare(b) : (a, b) => num(a) - num(b);
-      return items.map((it, i) => ({ it, i, v: val(it) }))
-        .sort((x, y) => x.v && y.v ? (cmp(x.v, y.v) || x.i - y.i) : x.v ? -1 : y.v ? 1 : x.i - y.i)
-        .map(x => x.it);
-    }
     // One output line per input line, for pasting next to the original column. Blank where the line has no identifier,
     // the identifier was not found (or the record lacks the field), or the match is ambiguous. A line with several
     // identifiers uses the first one. Repeated lines repeat their result.
@@ -903,36 +879,27 @@
       }
       const mode = () => $('order').value;
       const ORDER_HINTS = {
-        keep: 'Table, list and CSV follow your input. The list contains only what was found; lines without a result are skipped.',
-        line: 'The list has one line for every input line, blank where nothing was found, so it lines up with your original list. Table and CSV follow your input.',
-        sort: 'Table, list and CSV are sorted by the identifier you ask for. The list shows repeated values once.',
+        keep: 'Each list contains only what was found, in the order of your input. Lines without a result are skipped.',
+        line: 'Each list has one line for every input line, blank where nothing was found, so it lines up with your original list.',
+        sort: 'Each list contains only what was found, sorted, with repeated values listed once.',
       };
-      function updateOrder() { $('orderHint').textContent = ORDER_HINTS[mode()]; if (items.length) render(); }
-      function updateOutput() {
-        const f = $('output').value;
-        $('copyBtn').textContent = `Copy ${FIELD[f]} list`;
-        $('dlPmid').textContent = `Download ${FIELD[f]} list (.txt)`;
-        document.querySelectorAll('th[data-f]').forEach(th => th.classList.toggle('target', th.dataset.f === f));
-        if (items.length) render();
-      }
+      function updateOrder() { $('orderHint').textContent = ORDER_HINTS[mode()] + ' The table and the CSV always keep your input order and show every row.'; }
 
       // ----- Rendering: tables, counts and button states -----
       function render() {
-        const f = $('output').value;
         const tb = $('tbody'); tb.textContent = '';
         const frag = document.createDocumentFragment();
-        const c = { found: 0, notfound: 0, multiple: 0, error: 0, skipped: 0, nofield: 0 };
-        for (const it of orderItems(items, results, f, mode())) {
+        const c = { found: 0, notfound: 0, multiple: 0, error: 0, skipped: 0 };
+        for (const it of items) {
           const r = results.get(it.type + '|' + it.key); if (!r) continue;
-          const missing = r.status === 'found' && !fieldValues(r, f).length;
-          c[missing ? 'nofield' : r.status]++;
+          c[r.status]++;
           const tr = document.createElement('tr');
           const tdIn = document.createElement('td');
           const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = it.type;
           tdIn.append(tag, it.label);
           tr.append(tdIn);
           for (const fld of ['doi', 'pmid', 'pmcid']) {
-            const td = document.createElement('td'); if (fld === f) td.className = 'target';
+            const td = document.createElement('td');
             fieldValues(r, fld).forEach((v, i) => {
               if (i) td.append(', ');
               if (fld === 'pmid' || fld === 'pmcid') {
@@ -944,18 +911,23 @@
             tr.append(td);
           }
           const tdS = document.createElement('td');
-          tdS.textContent = missing ? `found, but no ${FIELD[f]} available` : { found: 'found', notfound: 'not found', multiple: 'ambiguous (several records)', error: 'error: ' + (r.message || ''), skipped: 'skipped (cancelled)' }[r.status];
-          tdS.className = r.status === 'found' && !missing ? 'ok' : r.status === 'error' ? 'bad' : 'warn';
+          tdS.textContent = { found: 'found', notfound: 'not found', multiple: 'ambiguous (several records)', error: 'error: ' + (r.message || ''), skipped: 'skipped (cancelled)' }[r.status];
+          tdS.className = r.status === 'found' ? 'ok' : r.status === 'error' ? 'bad' : 'warn';
           tr.append(tdS); frag.append(tr);
         }
         tb.append(frag);
         $('sFound').textContent = `${c.found} found`;
-        $('sNot').textContent = (c.notfound || c.nofield) ? [c.notfound && `${c.notfound} not found`, c.nofield && `${c.nofield} without ${FIELD[f]}`].filter(Boolean).join(', ') : '';
+        $('sNot').textContent = c.notfound ? `${c.notfound} not found` : '';
         $('sMulti').textContent = c.multiple ? `${c.multiple} ambiguous` : '';
         $('sErr').textContent = (c.error || c.skipped) ? `${c.error} errors${c.skipped ? ', ' + c.skipped + ' skipped' : ''}` : '';
         $('retryBtn').hidden = !(c.error || c.skipped);
-        const has = fieldList(items, results, f, false).length > 0;
-        $('copyBtn').disabled = $('dlPmid').disabled = !has;
+        for (const f of Object.keys(FIELD)) {
+          const n = fieldList(items, results, f, false).length;
+          $('cnt-' + f).textContent = n ? `${n} of ${items.length} rows` : 'none';
+          document.querySelectorAll(`[data-copy="${f}"], [data-dl="${f}"]`).forEach(b => b.disabled = !n);
+        }
+        $('cnt-all').textContent = `${items.length} rows`;
+        $('dlCsv').disabled = !items.length;
         updateSearch();
       }
 
@@ -991,8 +963,8 @@
       }
       // The text that was looked up, so "one line per input line" still matches if the input box is edited afterwards.
       let lastText = '';
-      const list = () => mode() === 'line' ? lineList(lastText, results, $('output').value)
-                                           : fieldList(items, results, $('output').value, mode() === 'sort');
+      const list = f => mode() === 'line' ? lineList(lastText, results, f)
+                                          : fieldList(items, results, f, mode() === 'sort');
 
       // ----- Remembered email and key (localStorage, only if "Remember" is ticked) -----
       function persist() {
@@ -1008,17 +980,20 @@
       $('input').addEventListener('input', updatePlan);
       $('apikey').addEventListener('input', updatePlan);
       $('service').addEventListener('change', updateService);
-      $('output').addEventListener('change', updateOutput);
       $('fileBtn').onclick = () => $('file').click();
       $('file').onchange = async e => { const f = e.target.files[0]; if (f) { $('input').value = await f.text(); updatePlan(); } e.target.value = ''; };
       $('clearBtn').onclick = () => { $('input').value = ''; $('results').hidden = true; updatePlan(); };
       $('go').onclick = run;
       $('retryBtn').onclick = run; // cached successes are reused; only failed/skipped identifiers hit the network
       $('cancel').onclick = () => controller && controller.abort();
-      $('copyBtn').onclick = async () => { await navigator.clipboard.writeText(list().join('\n')); const n = list().filter(Boolean).length; $('msg').textContent = `Copied ${mode() === 'line' ? list().length + ' lines (' + n + ' with a result)' : n + ' ' + FIELD[$('output').value] + 's'}.`; };
+      document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+        const f = b.dataset.copy, l = list(f), n = l.filter(Boolean).length;
+        await navigator.clipboard.writeText(l.join('\n'));
+        $('msg').textContent = `Copied ${mode() === 'line' ? l.length + ' lines (' + n + ' with a result)' : n + ' ' + FIELD[f] + 's'}.`;
+      });
+      document.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => download(`${b.dataset.dl}s.txt`, list(b.dataset.dl).join('\n') + '\n', 'text/plain'));
       $('order').addEventListener('change', updateOrder);
-      $('dlPmid').onclick = () => download(`${$('output').value}s.txt`, list().join('\n') + '\n', 'text/plain');
-      $('dlCsv').onclick = () => download('identifiers.csv', toCsv(orderItems(items, results, $('output').value, mode()), results), 'text/csv');
+      $('dlCsv').onclick = () => download('identifiers.csv', toCsv(items, results), 'text/csv');
       // ----- Light/dark theme toggle -----
       // Light/dark toggle: icon shows the theme you would switch to.
       // Icons based on Lucide (sun; ISC licence; Copyright (c) 2026 Lucide Icons and Contributors) and
@@ -1056,7 +1031,7 @@
       }
       $('sdb').onchange = $('smode').onchange = updateSearch;
       $('sCopy').onclick = async () => { await navigator.clipboard.writeText($('sout').value); $('sInfo').textContent = 'Copied.'; };
-      updateService(); updateOutput(); updateOrder();
+      updateService(); updateOrder();
     })();
   </script>
 </body>

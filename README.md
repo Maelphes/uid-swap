@@ -35,7 +35,7 @@ When you have a reference list and need the matching identifiers, for example to
 
 1. **Open the page** (the link above), or open `index.html` from this repository in any modern browser (Chrome, Edge, Firefox, Safari).
 2. **Enter identifiers.** Paste them into the text box or click *Load file…*. You do not have to say what kind they are; the tool recognises them, and shows a count such as "12 DOI, 5 PMID, 3 PMCID". See [What is recognised](#what-is-recognised).
-3. **Choose the search settings:** the order of the results (see [below](#order-of-the-results-and-gaps)) and the service. You can change the order after the lookup too.
+3. **Choose a service** (next step) and, if you like, enter your email address.
 4. **Choose a service:**
 
    | Service | Notes |
@@ -47,10 +47,9 @@ When you have a reference list and need the matching identifiers, for example to
 5. **Optional:** enter your email address (recommended) and, for Entrez, a free NCBI API key. See [Being a good API citizen](#being-a-good-api-citizen).
 6. Click **Look up.** The page shows how many requests it expects to send before it starts, and a progress bar while it works. *Cancel* stops it at any time.
 7. **Use the results:**
-   * *Return* (above the table) picks PMID, PMCID or DOI. The table always shows all three columns; the chosen one is highlighted and controls the list that you copy or download. Changing it needs no new lookup.
    * The table shows each input, its DOI, PMID and PMCID (PMIDs and PMCIDs link to PubMed and PubMed Central), and a status.
-   * *Order of the results* (chosen before the lookup, changeable afterwards) decides how the table, the list and the CSV are ordered; see [Order of the results, and gaps](#order-of-the-results-and-gaps).
-   * *Copy list* and *Download list (.txt)* give one identifier per line, for the field you chose.
+   * The **table** shows each input, its DOI, PMID and PMCID (PMIDs and PMCIDs link to PubMed and PubMed Central) and a status. It always keeps your input order. A blank cell means the service returned no value for it; the *Status* column tells you whether the whole record was not found or only that value is missing.
+   * **Export** offers a PMID list, a PMCID list and a DOI list, each with *Copy* and *Download (.txt)*, and the whole table as CSV. *List format* decides whether the lists skip gaps, keep one line per input line, or are sorted and deduplicated; see [Lists, order and gaps](#lists-order-and-gaps).
    * *Download table (.csv)* gives `input,input_type,doi,pmid,pmcid,status` for every input, so you can see exactly which input produced which result.
 
 ### What is recognised
@@ -84,22 +83,21 @@ Anything in such a list, or on a line of its own, that looks like an identifier 
 | error | The request kept failing (network problem, service overloaded). This does **not** mean the identifier is missing. Use *Retry failed*. |
 | skipped | You cancelled before this identifier was processed. |
 
-### Order of the results, and gaps
+### Lists, order and gaps
 
-The setting **Order of the results** sits under *Search settings*, so you choose it before the lookup. You can change it afterwards; the table redraws immediately. The default is *Keep input order (skip empty lines)*.
+The **table and the CSV** always follow your input order and contain every row. The **lists** (PMID, PMCID, DOI) are controlled by *List format* in the Export section, which you can change at any time:
 
-| Setting | Table | Copied or downloaded list | CSV |
-|---|---|---|---|
-| **Keep input order (skip empty lines)** (default) | input order | input order, found identifiers only | input order |
-| **Keep input order (all lines)** | input order | one line for every input line, blank where nothing was found | input order |
-| **Sort and deduplicate** | sorted by the identifier you ask for ("Return"), rows without a value last | sorted, repeated values listed once, found identifiers only | same order as the table |
+| List format | What each list contains |
+|---|---|
+| **Found identifiers only, in input order** (default) | one value per row that has one, in input order; gaps are skipped |
+| **One line per input line (blank where not found)** | exactly one line for every input line, blank where nothing was found |
+| **Found identifiers only, sorted, no duplicates** | sorted (numerically for PMIDs and PMCIDs, alphabetically for DOIs), repeated values listed once |
 
-* **Gaps in the table and CSV:** an identifier that was not found still has its row, with empty cells and the status `not found`, so you can see exactly where the gaps are.
-* **Gaps in the list:** the list has **no placeholders for gaps**, except with *Keep input order (all lines)*.
-* **Sorting:** numerically for PMIDs and PMCIDs, alphabetically for DOIs.
-* **Duplicates in the table:** each unique identifier you entered has its own row. If the same article is entered in different forms (say as a DOI and as a PMID), each form has its own row, because each was entered. Only the *Sort and deduplicate* list merges them. With *Keep input order (skip empty lines)* the list repeats such a value, since it lists one value per row.
-* **Rows do not map one to one onto input lines.** Duplicates are merged into the first occurrence, lines without a recognisable identifier are ignored, and a line with several identifiers gives several rows. If you need a result for every input line, choose *Keep input order (all lines)*.
-* **Keep input order (all lines):** the list has exactly one line for every line you entered, so it can be pasted next to your original column. A line is blank when it has no identifier, when the identifier was not found (or the record lacks the field you asked for), or when the match is ambiguous. Repeated input lines repeat their result, a line with several identifiers uses the first one, and your own blank lines stay blank.
+* **Gaps in the table and CSV:** an identifier that was not found still has its row, with empty cells and the status `not found`, so you can see exactly where the gaps are. "Not found" means the selected service has no matching record; it does not prove that the identifier does not exist (book chapters and conference abstracts, for example, are not in PubMed).
+* **Gaps in the lists:** the lists have **no placeholders for gaps**, except with *One line per input line*.
+* **Duplicates in the table:** each unique identifier you entered has its own row. If the same article is entered in different forms (say as a DOI and as a PMID), each form has its own row, because each was entered. Only the sorted, deduplicated lists merge them; the other formats repeat such a value, since they list one value per row.
+* **Rows do not map one to one onto input lines.** Duplicates are merged into the first occurrence, lines without a recognisable identifier are ignored, and a line with several identifiers gives several rows. If you need a result for every input line, choose *One line per input line*.
+* **One line per input line:** each list has exactly one line for every line you entered, so it can be pasted next to your original column. A line is blank when it has no identifier, when the identifier was not found (or the record lacks that identifier), or when the match is ambiguous. Repeated input lines repeat their result, a line with several identifiers uses the first one, and your own blank lines stay blank.
 
 Example (input, then results):
 
@@ -113,7 +111,7 @@ HTTPS://DOI.ORG/10.1186/S12871-021-01362-1   ← duplicate of line 1, merged
 a comment line                      ← ignored
 ```
 
-The table has five rows (lines 1 to 4 and the PMID). With *Keep input order (skip empty lines)* the PMID list is `34082712, 32767477, 17197840`; with *Sort and deduplicate* it is `17197840, 32767477, 34082712`, and the table is sorted the same way with the two gaps at the end. With *Keep input order (all lines)* the same input gives seven lines: `34082712`, blank, `32767477`, blank, `34082712`, `17197840`, blank (the comment line).
+The table has five rows (lines 1 to 4 and the PMID). With the default list format the PMID list is `34082712, 32767477, 17197840`; sorted and deduplicated it is `17197840, 32767477, 34082712`. The table keeps all five rows in input order, with the two gaps. With *One line per input line* the same input gives seven lines: `34082712`, blank, `32767477`, blank, `34082712`, `17197840`, blank (the comment line).
 
 ### What happens if a DOI does not exist or has no PMID
 
@@ -171,7 +169,7 @@ The services are free and shared, so the tool is deliberately polite:
 * Identifiers are de-duplicated and sent in **batches**, using POST for the large Entrez queries.
 * Requests are sent **one at a time** with a pause between them (about 400 ms for Entrez, or 150 ms with an API key; 300 ms for the others). NCBI's published limit is 3 requests per second, or 10 with an API key.
 * Temporary errors (HTTP 429 and 5xx, or NCBI's "rate limit exceeded" message) are **retried with increasing waits** and honour `Retry-After` when the server sends it. After five failed attempts the identifiers are marked *error* rather than silently counted as not found.
-* Results are **cached for the browser session**, so re-running the same list, or changing only the "Return" field, sends nothing new.
+* Results are **cached for the browser session**, so re-running the same list, or changing only the list format, sends nothing new.
 * Requests identify the tool with `tool=uid-swap`. If you enter your **email address**, it is sent to NCBI (as `email`) or OpenAlex (as `mailto`) so they can contact you instead of blocking you if something goes wrong. Europe PMC does not use it. The address is **not stored** unless you tick *Remember email and key in this browser*, in which case it stays in your browser's local storage only.
 * An **NCBI API key** is optional. You can create one for free in your NCBI account settings. It raises the limit from 3 to 10 requests per second; the tool stays well below either limit.
 * NCBI asks that very large jobs (many thousands of identifiers) be run on weekends or between 21:00 and 05:00 US Eastern time.
