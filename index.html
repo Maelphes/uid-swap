@@ -292,6 +292,10 @@
       font-size: 1.05rem;
       margin: 0 0 6px;
     }
+    .notes {
+      margin: 10px 0 0;
+      padding-left: 20px;
+    }
     #sout {
       min-height: 90px;
       margin-top: 12px;
@@ -383,6 +387,15 @@
           <div class="hint">The table always shows all three; this picks the list that is copied or downloaded.</div>
         </div>
         <div>
+          <label for="order">Order of the results</label>
+          <select id="order">
+            <option value="keep">Keep my input order</option>
+            <option value="sort">Sort and deduplicate</option>
+            <option value="line">One line per input line</option>
+          </select>
+          <div class="hint" id="orderHint"></div>
+        </div>
+        <div>
           <label for="service">Service</label>
           <select id="service">
             <option value="entrez">PubMed via NCBI Entrez (reference standard)</option>
@@ -438,15 +451,17 @@
       </div>
       <!-- Result options and export buttons -->
       <div class="actions">
-        <label class="inline"><input type="checkbox" id="dedup" checked> Sort and deduplicate the list</label>
-        <label class="inline"><input type="checkbox" id="perLine"> One line per input line (blank where not found)</label>
         <button id="copyBtn" type="button">Copy list</button>
         <button id="dlPmid" type="button">Download list (.txt)</button>
         <button id="dlCsv" type="button">Download table (.csv)</button>
         <button id="retryBtn" type="button" hidden>Retry failed</button>
       </div>
       <!-- Results table -->
-      <p class="hint" style="margin:10px 0 0">Rows follow the order of your input (duplicates merged, lines without an identifier ignored). The copied or downloaded list leaves out identifiers that were not found, and is also sorted while "Sort and deduplicate" is ticked. Tick "One line per input line" to get exactly one line for every line you entered, blank where nothing was found, so the result lines up with your original list. The CSV keeps every row, in input order.</p>
+      <ul class="hint notes">
+        <li><b>Table:</b> one row per unique identifier, in the order set under "Order of the results". Duplicates are merged and lines without an identifier are ignored.</li>
+        <li><b>Copied or downloaded list:</b> only the identifiers that were found, with no placeholder for gaps (unless you chose "One line per input line").</li>
+        <li><b>CSV:</b> every row, including those not found, in table order.</li>
+      </ul>
     <div class="tablewrap"><table>
         <thead><tr><th>Input</th><th data-f="doi">DOI</th><th data-f="pmid">PMID</th><th data-f="pmcid">PMCID</th><th>Status</th></tr></thead>
         <tbody id="tbody"></tbody>
@@ -746,6 +761,17 @@
       const num = s => +s.replace(/\D/g, '');
       return field === 'doi' ? uniq.sort((a, b) => a.localeCompare(b)) : uniq.sort((a, b) => num(a) - num(b));
     }
+    // The rows in display order. 'sort' orders them by the chosen field (numbers for PMID and PMCID, alphabetical for DOI);
+    // rows without a value stay at the end, in input order. Any other mode keeps the input order.
+    function orderItems(items, results, field, mode) {
+      if (mode !== 'sort') return items;
+      const val = it => fieldValues(results.get(it.type + '|' + it.key), field)[0];
+      const num = s => +s.replace(/\D/g, '');
+      const cmp = field === 'doi' ? (a, b) => a.localeCompare(b) : (a, b) => num(a) - num(b);
+      return items.map((it, i) => ({ it, i, v: val(it) }))
+        .sort((x, y) => x.v && y.v ? (cmp(x.v, y.v) || x.i - y.i) : x.v ? -1 : y.v ? 1 : x.i - y.i)
+        .map(x => x.it);
+    }
     // One output line per input line, for pasting next to the original column. Blank where the line has no identifier,
     // the identifier was not found (or the record lacks the field), or the match is ambiguous. A line with several
     // identifiers uses the first one. Repeated lines repeat their result.
@@ -859,6 +885,13 @@
         $('emailHint').textContent = s === 'epmc' ? 'Not used by Europe PMC.' : EMAIL_HINT;
         updatePlan();
       }
+      const mode = () => $('order').value;
+      const ORDER_HINTS = {
+        keep: 'Table, list and CSV follow your input. The list skips identifiers that were not found.',
+        sort: 'Table, list and CSV are sorted by the identifier you ask for. The list shows repeated values once.',
+        line: 'The list has one line per input line, blank where nothing was found. Table and CSV keep your input order.',
+      };
+      function updateOrder() { $('orderHint').textContent = ORDER_HINTS[mode()]; if (items.length) render(); }
       function updateOutput() {
         const f = $('output').value;
         $('copyBtn').textContent = `Copy ${FIELD[f]} list`;
@@ -873,7 +906,7 @@
         const tb = $('tbody'); tb.textContent = '';
         const frag = document.createDocumentFragment();
         const c = { found: 0, notfound: 0, multiple: 0, error: 0, skipped: 0, nofield: 0 };
-        for (const it of items) {
+        for (const it of orderItems(items, results, f, mode())) {
           const r = results.get(it.type + '|' + it.key); if (!r) continue;
           const missing = r.status === 'found' && !fieldValues(r, f).length;
           c[missing ? 'nofield' : r.status]++;
@@ -942,9 +975,8 @@
       }
       // The text that was looked up, so "one line per input line" still matches if the input box is edited afterwards.
       let lastText = '';
-      const perLine = () => $('perLine').checked;
-      const list = () => perLine() ? lineList(lastText, results, $('output').value)
-                                   : fieldList(items, results, $('output').value, $('dedup').checked);
+      const list = () => mode() === 'line' ? lineList(lastText, results, $('output').value)
+                                           : fieldList(items, results, $('output').value, mode() === 'sort');
 
       // ----- Remembered email and key (localStorage, only if "Remember" is ticked) -----
       function persist() {
@@ -967,10 +999,10 @@
       $('go').onclick = run;
       $('retryBtn').onclick = run; // cached successes are reused; only failed/skipped identifiers hit the network
       $('cancel').onclick = () => controller && controller.abort();
-      $('copyBtn').onclick = async () => { await navigator.clipboard.writeText(list().join('\n')); const n = list().filter(Boolean).length; $('msg').textContent = `Copied ${perLine() ? list().length + ' lines (' + n + ' with a result)' : n + ' ' + FIELD[$('output').value] + 's'}.`; };
-      $('perLine').onchange = () => { $('dedup').disabled = perLine(); };
+      $('copyBtn').onclick = async () => { await navigator.clipboard.writeText(list().join('\n')); const n = list().filter(Boolean).length; $('msg').textContent = `Copied ${mode() === 'line' ? list().length + ' lines (' + n + ' with a result)' : n + ' ' + FIELD[$('output').value] + 's'}.`; };
+      $('order').addEventListener('change', updateOrder);
       $('dlPmid').onclick = () => download(`${$('output').value}s.txt`, list().join('\n') + '\n', 'text/plain');
-      $('dlCsv').onclick = () => download('identifiers.csv', toCsv(items, results), 'text/csv');
+      $('dlCsv').onclick = () => download('identifiers.csv', toCsv(orderItems(items, results, $('output').value, mode()), results), 'text/csv');
       // ----- Light/dark theme toggle -----
       // Light/dark toggle: icon shows the theme you would switch to.
       // Icons based on Lucide (sun; ISC licence; Copyright (c) 2026 Lucide Icons and Contributors) and
@@ -1008,7 +1040,7 @@
       }
       $('sdb').onchange = $('smode').onchange = updateSearch;
       $('sCopy').onclick = async () => { await navigator.clipboard.writeText($('sout').value); $('sInfo').textContent = 'Copied.'; };
-      updateService(); updateOutput();
+      updateService(); updateOutput(); updateOrder();
     })();
   </script>
 </body>
