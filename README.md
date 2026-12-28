@@ -79,6 +79,31 @@ Notes:
 | error | The request kept failing (network problem, service overloaded). This does **not** mean the identifier is missing. Use *Retry failed*. |
 | skipped | You cancelled before this identifier was processed. |
 
+### Order of the results, and gaps
+
+* **Table and CSV:** one row per *unique* identifier, in the order in which each identifier first appears in your input. Gaps are kept: an identifier that was not found still has its row, with empty cells and the status `not found`, so you can see exactly where the gaps are.
+* **Copied or downloaded list:** contains only the identifiers that were found. It has **no placeholders for gaps**. With *Sort and deduplicate the list* ticked (the default) it is sorted (numerically for PMIDs and PMCIDs, alphabetically for DOIs) and repeated values appear once. With the box unticked it keeps the order of your input.
+* **Lines do not map one to one onto rows.** Duplicates are merged into the first occurrence, lines without a recognisable identifier are ignored, and a line with several identifiers gives several rows. If you need a result for every input line, use the CSV.
+* **Several inputs, one article:** if the same article is entered in different forms (say as a DOI and as a PMID), each form has its own row, because each was entered. Only the deduplicated list merges them.
+
+Example (input, then results):
+
+```
+10.1186/s12871-021-01362-1          ← found, PMID 34082712
+10.9999/does-not-exist              ← not found
+10.1111/tbj.13999                   ← found, PMID 32767477
+10.1007/978-3-030-56081-2_6         ← not found (book chapter, not in PubMed)
+HTTPS://DOI.ORG/10.1186/S12871-021-01362-1   ← duplicate of line 1, merged
+17197840                            ← a PMID; found, DOI 10.1097/00000542-200701000-00007
+a comment line                      ← ignored
+```
+
+The table has five rows (lines 1 to 4 and the PMID), the PMID list gives `17197840, 32767477, 34082712` when sorted and `34082712, 32767477, 17197840` when not, and the two gaps appear only in the table and the CSV.
+
+### What happens if a DOI does not exist or has no PMID
+
+The tool cannot tell the two cases apart. It asks the chosen service for the identifier and gets either a record or nothing. Both a DOI that does not exist (a typo, for instance) and a real DOI that is not in PubMed (a book chapter, many conference abstracts, journals PubMed does not index) come back as **not found**: the row stays in the table, the PMID cell is empty, the status says `not found`, the count above the table includes it, and the identifier is left out of the PMID list. A wrong-looking DOI is therefore worth a check by hand, for example at `https://doi.org/<the DOI>`. If a record is found but lacks the field you asked for (for example no PMCID because there is no free full text), the status says `found, but no PMCID available`. Failed requests are shown as `error`, never as `not found`.
+
 ## Optional: search string for testing a search strategy against seed papers
 
 Below the results table there is a separate, always visible box that chains the retrieved identifiers into one search string, to be pasted into a database. Searching for a set of known "seed" papers is a quick way to check that a database really contains them, and that a search strategy would find them.

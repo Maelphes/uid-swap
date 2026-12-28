@@ -445,7 +445,8 @@
         <button id="retryBtn" type="button" hidden>Retry failed</button>
       </div>
       <!-- Results table -->
-      <div class="tablewrap"><table>
+      <p class="hint" style="margin:10px 0 0">Rows follow the order of your input (duplicates merged, lines without an identifier ignored). The copied or downloaded list leaves out identifiers that were not found, and is also sorted while "Sort and deduplicate" is ticked. The CSV keeps every row, in input order.</p>
+    <div class="tablewrap"><table>
         <thead><tr><th>Input</th><th data-f="doi">DOI</th><th data-f="pmid">PMID</th><th data-f="pmcid">PMCID</th><th>Status</th></tr></thead>
         <tbody id="tbody"></tbody>
       </table></div>
