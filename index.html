@@ -25,6 +25,7 @@
       --muted: #636c76;
       --card: #fff;
       --line: #d8dce0;
+      --stripe: #f3f5f7;
       --accent: #1f6feb;
       --ok: #1a7f37;
       --warn: #9a6700;
@@ -37,6 +38,7 @@
         --muted: #9aa4af;
         --card: #1a1f26;
         --line: #2f3640;
+        --stripe: #20262e;
         --accent: #58a6ff;
         --ok: #3fb950;
         --warn: #d29922;
@@ -53,6 +55,7 @@
       --muted: #9aa4af;
       --card: #1a1f26;
       --line: #2f3640;
+      --stripe: #20262e;
       --accent: #58a6ff;
       --ok: #3fb950;
       --warn: #d29922;
@@ -253,6 +256,9 @@
       top: 0;
       background: var(--card);
     }
+    tbody tr:nth-child(even) td {
+      background: var(--stripe);
+    }
     .tablewrap {
       max-height: 420px;
       overflow: auto;
@@ -283,11 +289,6 @@
     }
 
     /* ===== This tool only ===== */
-    th.target,
-    td.target {
-      background: rgba(31,111,235,.10);
-      font-weight: 600;
-    }
     h2 {
       font-size: 1.05rem;
       margin: 0 0 6px;
@@ -471,7 +472,7 @@
 
     <!-- Optional: search string for testing a search strategy against the seed papers -->
     <section id="searchBox">
-      <h2>Search string for testing a search strategy against seed papers <span class="hint">(optional)</span></h2>
+      <h2>Create search string <span class="hint">(optional)</span></h2>
       <p class="hint" style="margin-top:0">Chains the PMIDs and DOIs found above into one string that you can paste into a database. Run a lookup first.</p>
       <div class="row">
         <div>

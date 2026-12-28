@@ -117,7 +117,7 @@ The table has five rows (lines 1 to 4 and the PMID). With the default list forma
 
 The tool cannot tell the two cases apart. It asks the chosen service for the identifier and gets either a record or nothing. Both a DOI that does not exist (a typo, for instance) and a real DOI that is not in PubMed (a book chapter, many conference abstracts, journals PubMed does not index) come back as **not found**: the row stays in the table, the PMID cell is empty, the status says `not found`, the count above the table includes it, and the identifier is left out of the PMID list. A wrong-looking DOI is therefore worth a check by hand, for example at `https://doi.org/<the DOI>`. If a record is found but lacks the field you asked for (for example no PMCID because there is no free full text), the status says `found, but no PMCID available`. Failed requests are shown as `error`, never as `not found`.
 
-## Optional: search string for testing a search strategy against seed papers
+## Optional: create a search string (for testing a search strategy against seed papers)
 
 Below the results table there is a separate, always visible box that chains the retrieved identifiers into one search string, to be pasted into a database. Searching for a set of known "seed" papers is a quick way to check that a database really contains them, and that a search strategy would find them.
 
