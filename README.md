@@ -35,7 +35,7 @@ When you have a reference list and need the matching identifiers, for example to
 
 1. **Open the page** (the link above), or open `index.html` from this repository in any modern browser (Chrome, Edge, Firefox, Safari).
 2. **Enter identifiers.** Paste them into the text box or click *Load file…*. You do not have to say what kind they are; the tool recognises them, and shows a count such as "12 DOI, 5 PMID, 3 PMCID". See [What is recognised](#what-is-recognised).
-3. **Choose what to return:** PMID, PMCID or DOI. The table always shows all three columns, and the chosen one is highlighted. The choice controls the list that you copy or download.
+3. **Choose the search settings:** the order of the results (see [below](#order-of-the-results-and-gaps)) and the service. You can change the order after the lookup too.
 4. **Choose a service:**
 
    | Service | Notes |
@@ -47,6 +47,7 @@ When you have a reference list and need the matching identifiers, for example to
 5. **Optional:** enter your email address (recommended) and, for Entrez, a free NCBI API key. See [Being a good API citizen](#being-a-good-api-citizen).
 6. Click **Look up.** The page shows how many requests it expects to send before it starts, and a progress bar while it works. *Cancel* stops it at any time.
 7. **Use the results:**
+   * *Return* (above the table) picks PMID, PMCID or DOI. The table always shows all three columns; the chosen one is highlighted and controls the list that you copy or download. Changing it needs no new lookup.
    * The table shows each input, its DOI, PMID and PMCID (PMIDs and PMCIDs link to PubMed and PubMed Central), and a status.
    * *Order of the results* (chosen before the lookup, changeable afterwards) decides how the table, the list and the CSV are ordered; see [Order of the results, and gaps](#order-of-the-results-and-gaps).
    * *Copy list* and *Download list (.txt)* give one identifier per line, for the field you chose.
@@ -85,7 +86,7 @@ Anything in such a list, or on a line of its own, that looks like an identifier 
 
 ### Order of the results, and gaps
 
-The setting **Order of the results** sits under *Settings*, so you choose it before the lookup. You can change it afterwards; the table redraws immediately. The default is *Keep input order (skip empty lines)*.
+The setting **Order of the results** sits under *Search settings*, so you choose it before the lookup. You can change it afterwards; the table redraws immediately. The default is *Keep input order (skip empty lines)*.
 
 | Setting | Table | Copied or downloaded list | CSV |
 |---|---|---|---|
