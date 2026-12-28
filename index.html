@@ -765,17 +765,34 @@
       return field === 'doi' ? uniq.sort((a, b) => a.localeCompare(b)) : uniq.sort((a, b) => num(a) - num(b));
     }
     // One output line per input line, for pasting next to the original column. Blank where the line has no identifier,
-    // the identifier was not found (or the record lacks the field), or the match is ambiguous. A line with several
-    // identifiers uses the first one. Repeated lines repeat their result.
+    // the identifier was not found, or the match is ambiguous. A line that is a delimited list (commas, semicolons, "OR",
+    // or spaces) gives one output line per piece, blank for empty pieces and placeholder words. Any other line with
+    // several identifiers uses the first one. Repeated identifiers repeat their result.
+    const PLACEHOLDER = /^(?:blank|empty|none|null|nil|n\/a|na|-+)$/i;
+    function listPieces(line) {
+      for (const sep of [/\s*[,|]\s*|\s*;\s+|\s+OR\s+/i, /\s+/]) {     // a semicolon inside a DOI has no space after it
+        const pieces = line.trim().split(sep).map(x => x.trim());
+        if (pieces.length < 2) continue;
+        let ids = 0;
+        const ok = pieces.every(p => {
+          if (!p || PLACEHOLDER.test(p)) return true;
+          if (extractIds(p).length === 1) { ids++; return true; }
+          return /^\d\S*$/.test(p);                       // a number-like piece that is not an identifier: blank line
+        });
+        if (ok && ids) return pieces;
+      }
+      return null;
+    }
     function lineList(text, results, field) {
       const lines = text.split(/\r?\n/);
       if (lines.length && lines[lines.length - 1] === '') lines.pop();     // the empty piece after a final newline
-      return lines.map(line => {
-        const ids = extractIds(line);
+      const one = piece => {
+        const ids = extractIds(piece);
         if (!ids.length) return '';
         const r = results.get(ids[0].type + '|' + ids[0].key);
         return r && r.status === 'found' ? fieldValues(r, field).join(';') : '';
-      });
+      };
+      return lines.flatMap(line => { const ps = listPieces(line); return ps ? ps.map(one) : [one(line)]; });
     }
     const csvCell = s => {
       s = String(s);
@@ -880,7 +897,7 @@
       const mode = () => $('order').value;
       const ORDER_HINTS = {
         keep: 'Each list contains only what was found, in the order of your input. Lines without a result are skipped.',
-        line: 'Each list has one line for every input line, blank where nothing was found, so it lines up with your original list.',
+        line: 'Each list has one line for every input line (or for every piece of a comma-separated line), blank where nothing was found, so it lines up with your original list.',
         sort: 'Each list contains only what was found, sorted, with repeated values listed once.',
       };
       function updateOrder() { $('orderHint').textContent = ORDER_HINTS[mode()] + ' The table and the CSV always keep your input order and show every row.'; }
