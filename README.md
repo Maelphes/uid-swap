@@ -68,6 +68,10 @@ Notes:
 * Identifiers inside links are found too, for example in the `UR` line of an RIS export: `…&doi=10.1055%2Fa-3014-3024&pmid=43166667&sid=…` gives the DOI and the PMID. A DOI ends where the next `&name=` or `?name=` of the link begins.
 * Only the rare older DOIs that contain `<` or `>` are cut at that character. Clean these by hand if you have them.
 
+Lists written as `a OR b OR c` are read piece by piece, so numbers, DOIs and PMCIDs can be mixed freely: `25861711 or "25248922" or 10.1111/111111 or 77777777` gives three PMIDs and a DOI. Each piece must be a single token, so a sentence that merely contains "or" is not read as a list. Combined search strings from this tool (a PMID part and a DOI part, for any of the databases below) can be pasted back in as well.
+
+Anything in such a list, or on a line of its own, that looks like an identifier but cannot be recognised is **reported under the text box** ("Not recognised and ignored: …") instead of being dropped silently. A typical case is a mistyped DOI such as `77.7777/4432`: DOIs start with `10.`. Free running text is not checked this way, because it contains too many words that are not identifiers.
+
 ### What the statuses mean
 
 | Status | Meaning |

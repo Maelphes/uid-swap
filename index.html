@@ -511,26 +511,59 @@
         if (s === before) return s;
       }
     }
-    // Finds DOIs, PMCIDs and PMIDs in arbitrary text. Returns [{type, key, label}] unique, in first-seen order.
-    // A bare number counts as a PMID only when it is alone on its line (5-9 digits) or labelled ("PMID: 123", PubMed link).
-    function extractIds(text) {
+    // Cleans one piece of a delimited list: removes search-syntax decoration (tags, field suffixes, quotes, brackets).
+    const stripPiece = p => p
+      .replace(/\[(?:uid|pmid|doi)\]$/i, '')
+      .replace(/\)?\s*(?:\.(?:ui|pm|do)\.?|:(?:ui|pm|do|doi))$/i, '')
+      .replace(/^[\s("']+|[\s)"'\].,;]+$/g, '');
+    const isDoiPiece = p => /^10\.\d{4,9}(?:\/|%2F)\S+$/i.test(p);
+    const isPmcPiece = p => /^PMC\d{1,9}$/i.test(p);
+    const isPmidPiece = p => /^\d{5,9}$/.test(p);
+
+    // Finds DOIs, PMCIDs and PMIDs in arbitrary text. Returns [{type, key, label}], unique, in first-seen order.
+    // If `report` (an array) is given, pieces of a list that could not be recognised are pushed into it.
+    // A bare number counts as a PMID when it is alone on its line (5-9 digits), when it is labelled ("PMID: 123", PubMed
+    // link), or when it is a piece of a delimited list: either "a OR b OR c" (every piece a single token) or a list of
+    // pieces that are all identifiers.
+    function extractIds(text, report) {
       const out = new Map();
       const add = (type, key, label) => { const id = type + '|' + key; if (!out.has(id)) out.set(id, { type, key, label }); };
+      const addPmid = n => { n = n.replace(/^0+/, ''); if (n) add('pmid', n, n); };
       const RE = /(10\.\d{4,9}(?:\/|%2F)(?:(?![,;]\s*(?:PMC\d|10\.\d{4,9}[\/%])|[&?][A-Za-z_]+=)[^\s"'<>])+)|\b(PMC\d{1,9})\b|(?:\bPMID\b|\bPubMed(?:\s*ID)?\b)\s*[:#=]?\s*(\d{1,9})\b|pubmed(?:\.ncbi\.nlm\.nih\.gov)?\/(\d{1,9})\b/gi;
       for (const line of text.split(/\r?\n/)) {
-        // A line that is only a list of numbers counts as PMIDs. Separators may be commas, semicolons, spaces, OR, and
+        // 1. A line that is only a list of numbers counts as PMIDs. Separators may be commas, semicolons, spaces, OR, and
         // search-string decoration such as quotes, parentheses, [UID]/[PMID] tags, .ui/.pm/:ui suffixes, or a PMID=( / PMID ( / PM ( prefix with NLM-numbers.
         const flat = line.replace(/\b(?:PMID|PM)\s*=?\s*\(/gi, ' (').replace(/\bNLM(?=\d)/gi, '')
           .replace(/\[(?:uid|pmid)\]|\.(?:ui|pm)\.?(?![A-Za-z0-9])|:(?:ui|pm)\b/gi, ' ').replace(/\bOR\b|["'()|]/gi, ' ');
         if (/^[\s,;]*\d{5,9}(?:[\s,;]+\d{5,9})*[\s,;]*$/.test(flat)) {
-          for (const n of flat.split(/[\s,;]+/).filter(Boolean)) add('pmid', n.replace(/^0+/, ''), n.replace(/^0+/, ''));
+          for (const n of flat.split(/[\s,;]+/).filter(Boolean)) addPmid(n);
           continue;
         }
+        // 2. A delimited list that mixes numbers with DOIs, PMCIDs or other items.
+        const pre = line.replace(/\b(?:PMID|PM|DOI|DO)\s*=?\s*\(/gi, ' (').replace(/\bNLM(?=\d)/gi, '');
+        const hasOr = /\bOR\b/i.test(pre);
+        const pieces = (hasOr ? pre.split(/\s+OR\s+/i) : pre.split(/[\s,;|]+/)).map(stripPiece).filter(Boolean);
+        const isId = p => isPmidPiece(p) || isPmcPiece(p) || isDoiPiece(p);
+        if (pieces.length > 1 && pieces.every(p => !/\s/.test(p)) && pieces.some(isId) && (hasOr || pieces.every(isId))) {
+          for (const p of pieces) {
+            if (isPmidPiece(p)) addPmid(p);
+            else if (isPmcPiece(p)) add('pmcid', p.toUpperCase(), p.toUpperCase());
+            else if (isDoiPiece(p)) { const d = cleanDoi(p); if (d.length >= 8 && d.includes('/')) add('doi', d.toLowerCase(), d); else if (report) report.push(p); }
+            else if (report) report.push(p);                 // only reachable for "a OR b" lists
+          }
+          continue;
+        }
+        // 3. Free text: DOIs, PMCIDs and labelled PMIDs anywhere in the line.
+        let hits = 0;
         for (const m of line.matchAll(RE)) {
+          hits++;
           if (m[1]) { const d = cleanDoi(m[1]); if (d.length >= 8 && d.includes('/')) add('doi', d.toLowerCase(), d); }
           else if (m[2]) add('pmcid', m[2].toUpperCase(), m[2].toUpperCase());
-          else { const n = (m[3] || m[4]).replace(/^0+/, ''); if (n) add('pmid', n, n); }
+          else addPmid(m[3] || m[4]);
         }
+        // A line that is a single token starting with a digit (a mistyped identifier, say) is reported instead of dropped silently.
+        const t = line.trim();
+        if (report && !hits && /^\d[\w.\/-]{3,}$/.test(t)) report.push(t);
       }
       return [...out.values()];
     }
@@ -807,10 +840,12 @@
 
       // ----- Input and plan: read the text box and show what will be requested -----
       function updatePlan() {
-        items = extractIds($('input').value);
+        const ignored = [];
+        items = extractIds($('input').value, ignored);
         const n = items.length, service = $('service').value;
         const by = t => items.filter(i => i.type === t).length;
-        $('count').textContent = n ? `${n} unique identifier${n === 1 ? '' : 's'}: ${by('doi')} DOI, ${by('pmid')} PMID, ${by('pmcid')} PMCID` : ($('input').value.trim() ? 'No DOI, PMID or PMCID recognised. A PMID on its own needs 5 to 9 digits, or a label such as "PMID: 123456".' : '');
+        const notRec = ignored.length ? `${n ? '.' : ''} Not recognised and ignored: ${ignored.slice(0, 5).join(', ')}${ignored.length > 5 ? ` (and ${ignored.length - 5} more)` : ''}.` : '';
+        $('count').textContent = (n ? `${n} unique identifier${n === 1 ? '' : 's'}: ${by('doi')} DOI, ${by('pmid')} PMID, ${by('pmcid')} PMCID` : ($('input').value.trim() ? 'No DOI, PMID or PMCID recognised. A PMID on its own needs 5 to 9 digits, or a label such as "PMID: 123456".' : '')) + notRec;
         const req = planRequests(items, service);
         const secs = Math.ceil(req * SERVICES[service].interval({ apiKey: $('apikey').value.trim() }) / 1000);
         $('plan').textContent = n ? `≈ ${req} request${req === 1 ? '' : 's'}, about ${secs} s` : '';
