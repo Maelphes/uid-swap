@@ -372,8 +372,7 @@
     <section>
       <!-- Input: text box and file loader -->
       <h2>Input</h2>
-      <label for="input">Identifiers</label>
-      <textarea id="input" placeholder="One identifier per line, or any text containing them. Recognised: DOIs (also as https://doi.org/… or https://dx.doi.org/… links), PMCIDs (PMC1234567), PMIDs (a line with only digits, 'PMID: 123', or a PubMed link)"></textarea>
+      <textarea id="input" aria-label="Identifiers" placeholder="One identifier per line, or any text containing them. Recognised: DOIs (also as https://doi.org/… or https://dx.doi.org/… links), PMCIDs (PMC1234567), PMIDs (a line with only digits, 'PMID: 123', or a PubMed link)"></textarea>
       <div class="actions">
         <input type="file" id="file" accept=".txt,.csv,.tsv,.bib,.ris,.nbib,.md" hidden>
         <button id="fileBtn" type="button">Load file…</button>
@@ -465,7 +464,9 @@
         <thead><tr><th>Input</th><th data-f="doi">DOI</th><th data-f="pmid">PMID</th><th data-f="pmcid">PMCID</th><th>Status</th></tr></thead>
         <tbody id="tbody"></tbody>
       </table></div>
+      <hr class="rule">
       <!-- Export buttons and notes on what they contain -->
+      <h2>Export</h2>
       <div class="actions">
         <button id="copyBtn" type="button">Copy list</button>
         <button id="dlPmid" type="button">Download list (.txt)</button>
@@ -566,9 +567,12 @@
         // 2. A delimited list that mixes numbers with DOIs, PMCIDs or other items.
         const pre = line.replace(/\b(?:PMID|PM|DOI|DO)\s*=?\s*\(/gi, ' (').replace(/\bNLM(?=\d)/gi, '');
         const hasOr = /\bOR\b/i.test(pre);
-        const pieces = (hasOr ? pre.split(/\s+OR\s+/i) : pre.split(/[\s,;|]+/)).map(stripPiece).filter(Boolean);
+        const allPieces = (hasOr ? pre.split(/\s+OR\s+/i) : pre.split(/[\s,;|]+/)).map(stripPiece).filter(Boolean);
+        // Words that stand for "no value" (for example in a pasted result list) are skipped silently.
+        const pieces = allPieces.filter(p => !/^(?:blank|empty|none|null|nil|n\/a|na|-+)$/i.test(p));
+        const skipped = allPieces.length - pieces.length;
         const isId = p => isPmidPiece(p) || isPmcPiece(p) || isDoiPiece(p);
-        if (pieces.length > 1 && pieces.every(p => !/\s/.test(p)) && pieces.some(isId) && (hasOr || pieces.every(isId))) {
+        if ((pieces.length > 1 || (skipped && pieces.length === 1)) && pieces.every(p => !/\s/.test(p)) && pieces.some(isId) && (hasOr || pieces.every(isId))) {
           for (const p of pieces) {
             if (isPmidPiece(p)) addPmid(p);
             else if (isPmcPiece(p)) add('pmcid', p.toUpperCase(), p.toUpperCase());
