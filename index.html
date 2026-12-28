@@ -7,7 +7,15 @@
   <!-- Content Security Policy: the page may only connect to the data services it uses, so that code injected by mistake or
        attack could not send your input, email or API key anywhere else. Inline scripts and styles are allowed because the tool
        is a single file. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://eutils.ncbi.nlm.nih.gov https://www.ebi.ac.uk https://api.openalex.org; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'none';
+    script-src 'unsafe-inline';
+    style-src 'unsafe-inline';
+    img-src data:;
+    connect-src https://eutils.ncbi.nlm.nih.gov https://www.ebi.ac.uk https://api.openalex.org;
+    base-uri 'none';
+    form-action 'none'
+  ">
   <title>UID Swap: convert DOI, PMID and PMCID</title>
 
   <!-- Favicon: inline SVG data URI, so no extra file is needed -->
@@ -137,6 +145,13 @@
     .sub {
       color: var(--muted);
       margin: 0 0 20px;
+    }
+    .tagline {
+      margin-top: -2px;
+      font-weight: 600;
+    }
+    footer {
+      text-align: center;
     }
     section {
       background: var(--card);
@@ -293,9 +308,14 @@
       font-size: 1.05rem;
       margin: 0 0 6px;
     }
-    .notes {
-      margin: 10px 0 0;
-      padding-left: 20px;
+    .narrow {
+      max-width: 320px;
+    }
+    .flush {
+      margin-top: 0;
+    }
+    .tablewrap.spaced {
+      margin-top: 12px;
     }
     .rule {
       border: 0;
@@ -319,7 +339,12 @@
   </style>
 
   <!-- Applies a saved theme choice before the page is drawn, to avoid a flash of the wrong theme -->
-  <script>try { var t = localStorage.getItem('uid-swap-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
+  <script>
+    try {
+      var t = localStorage.getItem('uid-swap-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  </script>
 </head>
 
 <body>
@@ -366,13 +391,17 @@
       <button id="themeBtn" type="button" class="icon"></button>
     </div>
     <!-- Tagline and short description -->
-    <p class="sub" style="margin-top:-2px;font-weight:600">Convert between DOI, PMID and PMCID</p>
-    <p class="sub">Paste a mixed list of DOIs, PMIDs and PMCIDs (or load a file), pick a service, then copy or download the PMIDs, PMCIDs or DOIs you need. Everything runs in your browser; identifiers are sent only to the service you select.</p>
+    <p class="sub tagline">Convert between DOI, PMID and PMCID</p>
+    <p class="sub">
+      Paste a mixed list of DOIs, PMIDs and PMCIDs (or load a file), pick a service, then copy or download the PMIDs,
+      PMCIDs or DOIs you need. Everything runs in your browser; identifiers are sent only to the service you select.
+    </p>
 
-    <!-- Input and settings -->
+    <!-- Input and search settings -->
     <section>
       <!-- Input: text box and file loader -->
       <h2>Input</h2>
+      <!-- The placeholder text must stay on one line: a line break in it would show as a line break in the box -->
       <textarea id="input" aria-label="Identifiers" placeholder="One identifier per line, or any text containing them. Recognised: DOIs (also as https://doi.org/… or https://dx.doi.org/… links), PMCIDs (PMC1234567), PMIDs (a line with only digits, 'PMID: 123', or a PubMed link)"></textarea>
       <div class="actions">
         <input type="file" id="file" accept=".txt,.csv,.tsv,.bib,.ris,.nbib,.md" hidden>
@@ -383,7 +412,7 @@
 
       <hr class="rule">
 
-      <!-- Settings -->
+      <!-- Search settings -->
       <h2>Search settings</h2>
       <div class="row">
         <div>
@@ -409,7 +438,10 @@
       <!-- Option to keep email and key in this browser -->
       <div class="actions">
         <label class="inline"><input type="checkbox" id="remember"> Remember email and key in this browser</label>
-        <span class="hint" style="margin:0">Saved unencrypted in this browser, where any page on maelphes.github.io can read it. Do not tick this on a shared computer.</span>
+        <span class="hint flush">
+          Saved unencrypted in this browser, where any page on maelphes.github.io can read it.
+          Do not tick this on a shared computer.
+        </span>
       </div>
 
       <!-- Run controls -->
@@ -422,12 +454,25 @@
       <details>
         <summary>Request etiquette built into this tool</summary>
         <ul>
-          <li>Identifiers are de-duplicated and sent in batches (up to 100 per request for Entrez), not one request per identifier.</li>
+          <li>
+            Identifiers are de-duplicated and sent in batches (up to 100 per request for Entrez), not one request per
+            identifier.
+          </li>
           <li>Requests run one at a time with a pause between them, below each service's published limit.</li>
-          <li>Temporary errors (HTTP 429 and 5xx) are retried with increasing waits, honouring <code>Retry-After</code> when the server shares it. An identifier whose request kept failing is reported as <b>error</b>, never as "not found".</li>
+          <li>
+            Temporary errors (HTTP 429 and 5xx) are retried with increasing waits, honouring <code>Retry-After</code>
+            when the server shares it. An identifier whose request kept failing is reported as <b>error</b>, never as
+            "not found".
+          </li>
           <li>Results are cached for the session, so re-running the same list costs no further requests.</li>
-          <li>Every request identifies this tool (<code>tool=uid-swap</code>); your email, if you enter one, is sent so the provider can contact you instead of blocking you. It is only sent to the selected service.</li>
-          <li>For very large lists (many thousands of DOIs), NCBI asks that you run them on weekends or between 21:00 and 05:00 US Eastern time.</li>
+          <li>
+            Every request identifies this tool (<code>tool=uid-swap</code>); your email, if you enter one, is sent so
+            the provider can contact you instead of blocking you. It is only sent to the selected service.
+          </li>
+          <li>
+            For very large lists (many thousands of DOIs), NCBI asks that you run them on weekends or between 21:00 and
+            05:00 US Eastern time.
+          </li>
         </ul>
       </details>
     </section>
@@ -439,7 +484,10 @@
       <progress id="bar" value="0" max="1"></progress>
       <div id="msg" class="hint"></div>
       <div class="stats">
-        <span class="ok" id="sFound"></span><span class="warn" id="sNot"></span><span class="warn" id="sMulti"></span><span class="bad" id="sErr"></span>
+        <span class="ok" id="sFound"></span>
+        <span class="warn" id="sNot"></span>
+        <span class="warn" id="sMulti"></span>
+        <span class="bad" id="sErr"></span>
         <button id="retryBtn" type="button" hidden>Retry failed</button>
       </div>
       <!-- Results table -->
@@ -450,7 +498,7 @@
       <hr class="rule">
       <!-- Export: every list and the table, each with its own buttons -->
       <h2>Export</h2>
-      <div style="max-width:320px">
+      <div class="narrow">
         <label for="order">List format</label>
         <select id="order">
           <option value="keep">Found identifiers only, in input order</option>
@@ -459,13 +507,38 @@
         </select>
       </div>
       <div class="hint" id="orderHint"></div>
-      <div class="tablewrap" style="margin-top:12px"><table class="exports">
+      <div class="tablewrap spaced"><table class="exports">
         <thead><tr><th>What</th><th>Available</th><th>Copy or download</th></tr></thead>
         <tbody>
-          <tr><td>PMID list</td><td id="cnt-pmid"></td><td><button type="button" data-copy="pmid">Copy</button> <button type="button" data-dl="pmid">Download (.txt)</button></td></tr>
-          <tr><td>PMCID list</td><td id="cnt-pmcid"></td><td><button type="button" data-copy="pmcid">Copy</button> <button type="button" data-dl="pmcid">Download (.txt)</button></td></tr>
-          <tr><td>DOI list</td><td id="cnt-doi"></td><td><button type="button" data-copy="doi">Copy</button> <button type="button" data-dl="doi">Download (.txt)</button></td></tr>
-          <tr><td>Table (all rows, all columns)</td><td id="cnt-all"></td><td><button type="button" id="dlCsv">Download (.csv)</button></td></tr>
+          <tr>
+            <td>PMID list</td>
+            <td id="cnt-pmid"></td>
+            <td>
+              <button type="button" data-copy="pmid">Copy</button>
+              <button type="button" data-dl="pmid">Download (.txt)</button>
+            </td>
+          </tr>
+          <tr>
+            <td>PMCID list</td>
+            <td id="cnt-pmcid"></td>
+            <td>
+              <button type="button" data-copy="pmcid">Copy</button>
+              <button type="button" data-dl="pmcid">Download (.txt)</button>
+            </td>
+          </tr>
+          <tr>
+            <td>DOI list</td>
+            <td id="cnt-doi"></td>
+            <td>
+              <button type="button" data-copy="doi">Copy</button>
+              <button type="button" data-dl="doi">Download (.txt)</button>
+            </td>
+          </tr>
+          <tr>
+            <td>Table (all rows, all columns)</td>
+            <td id="cnt-all"></td>
+            <td><button type="button" id="dlCsv">Download (.csv)</button></td>
+          </tr>
         </tbody>
       </table></div>
     </section>
@@ -473,7 +546,9 @@
     <!-- Optional: search string for testing a search strategy against the seed papers -->
     <section id="searchBox">
       <h2>Create search string <span class="hint">(optional)</span></h2>
-      <p class="hint" style="margin-top:0">Chains the PMIDs and DOIs found above into one string that you can paste into a database. Run a lookup first.</p>
+      <p class="hint flush">
+        Chains the PMIDs and DOIs found above into one string that you can paste into a database. Run a lookup first.
+      </p>
       <div class="row">
         <div>
           <label for="sdb">Database / interface</label>
@@ -490,14 +565,34 @@
         </div>
       </div>
       <textarea id="sout" readonly rows="4" aria-label="Search string" placeholder="The search string appears here after a lookup."></textarea>
-      <div class="actions"><button id="sCopy" type="button" disabled>Copy search string</button><span id="sInfo" class="hint"></span></div>
-      <p class="hint">Run the string in the database and compare the number of hits with the number of seed papers. Fewer hits than seeds usually means some papers are not indexed in that database, or the identifier is not searchable there.</p>
+      <div class="actions">
+        <button id="sCopy" type="button" disabled>Copy search string</button>
+        <span id="sInfo" class="hint"></span>
+      </div>
+      <p class="hint">
+        Run the string in the database and compare the number of hits with the number of seed papers. Fewer hits than
+        seeds usually means some papers are not indexed in that database, or the identifier is not searchable there.
+      </p>
     </section>
     <!-- Footer: free-of-charge note, data handling, disclaimer, source and licence links -->
-    <footer class="hint" style="text-align:center">
-      <p>Free, non-commercial tool with no server of its own and no analytics. Your identifiers are sent from your browser directly to the service you select. If you enter an email or NCBI API key, it is sent only to the service that uses it (NCBI, and for the email also OpenAlex) and saved in your browser only if you tick "Remember". The page itself is hosted by GitHub Pages, which may log visits.</p>
-      <p>Independent tool, not affiliated with or endorsed by the U.S. National Library of Medicine (NLM), the National Center for Biotechnology Information (NCBI), Europe PMC or OpenAlex. It only uses their public APIs. PubMed is a service of the NLM.</p>
-      <p><a href="https://github.com/Maelphes/uid-swap" target="_blank" rel="noopener">Source code on GitHub</a> · <a href="https://github.com/Maelphes/uid-swap/blob/HEAD/LICENSE" target="_blank" rel="noopener">Licence (MIT)</a> · <a href="https://github.com/Maelphes/uid-swap/blob/HEAD/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Third-party notices</a> (theme icons: Lucide, ISC; Feather, MIT)</p>
+    <footer class="hint">
+      <p>
+        Free, non-commercial tool with no server of its own and no analytics. Your identifiers are sent from your
+        browser directly to the service you select. If you enter an email or NCBI API key, it is sent only to the
+        service that uses it (NCBI, and for the email also OpenAlex) and saved in your browser only if you tick
+        "Remember". The page itself is hosted by GitHub Pages, which may log visits.
+      </p>
+      <p>
+        Independent tool, not affiliated with or endorsed by the U.S. National Library of Medicine (NLM), the National
+        Center for Biotechnology Information (NCBI), Europe PMC or OpenAlex. It only uses their public APIs. PubMed is
+        a service of the NLM.
+      </p>
+      <p>
+        <a href="https://github.com/Maelphes/uid-swap" target="_blank" rel="noopener">Source code on GitHub</a> ·
+        <a href="https://github.com/Maelphes/uid-swap/blob/HEAD/LICENSE" target="_blank" rel="noopener">Licence (MIT)</a> ·
+        <a href="https://github.com/Maelphes/uid-swap/blob/HEAD/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Third-party notices</a>
+        (theme icons: Lucide, ISC; Feather, MIT)
+      </p>
     </footer>
   </main>
 
@@ -512,7 +607,12 @@
     const sleep = (ms, signal) => new Promise((resolve, reject) => {
       if (signal && signal.aborted) return reject(new DOMException('Aborted', 'AbortError'));
       const t = setTimeout(resolve, ms);
-      if (signal) signal.addEventListener('abort', () => { clearTimeout(t); reject(new DOMException('Aborted', 'AbortError')); }, { once: true });
+      if (signal) {
+        signal.addEventListener('abort', () => {
+          clearTimeout(t);
+          reject(new DOMException('Aborted', 'AbortError'));
+        }, { once: true });
+      }
     });
     class RetryableError extends Error {}
 
@@ -535,52 +635,68 @@
     const isDoiPiece = p => /^10\.\d{4,9}(?:\/|%2F)\S+$/i.test(p);
     const isPmcPiece = p => /^PMC\d{1,9}$/i.test(p);
     const isPmidPiece = p => /^\d{5,9}$/.test(p);
+    // Words that stand for "no value", for example in a pasted result list.
+    const PLACEHOLDER = /^(?:blank|empty|none|null|nil|n\/a|na|-+)$/i;
 
     // Finds DOIs, PMCIDs and PMIDs in arbitrary text. Returns [{type, key, label}], unique, in first-seen order.
     // If `report` (an array) is given, pieces of a list that could not be recognised are pushed into it.
-    // A bare number counts as a PMID when it is alone on its line (5-9 digits), when it is labelled ("PMID: 123", PubMed
-    // link), or when it is a piece of a delimited list: either "a OR b OR c" (every piece a single token) or a list of
-    // pieces that are all identifiers.
+    // Each line is tried against three rules, in this order:
+    //   1. Only numbers (5-9 digits) with list separators or search-string decoration around them: all are PMIDs.
+    //   2. A delimited list (commas, semicolons, spaces or "OR") of single-token pieces. Identifiers are taken; with
+    //      "OR" any other piece is reported, without it only number-like pieces such as "1" are (anything else
+    //      means ordinary text); placeholder words such as "blank" are skipped silently.
+    //   3. Free text: DOIs, PMCIDs and labelled PMIDs ("PMID: 123", PubMed links) anywhere in the line.
     function extractIds(text, report) {
       const out = new Map();
       const add = (type, key, label) => { const id = type + '|' + key; if (!out.has(id)) out.set(id, { type, key, label }); };
       const addPmid = n => { n = n.replace(/^0+/, ''); if (n) add('pmid', n, n); };
+      const addDoi = raw => {                                        // false if it is too short to be a DOI
+        const d = cleanDoi(raw);
+        if (d.length < 8 || !d.includes('/')) return false;
+        add('doi', d.toLowerCase(), d);
+        return true;
+      };
+      // Rule 3 pattern, one alternative per capture group: (1) a DOI, which ends at whitespace, a quote, a bracket, a
+      // "&name=" query parameter, or a comma or semicolon that starts the next DOI or PMCID; (2) a PMCID;
+      // (3) a PMID after a "PMID" or "PubMed ID" label; (4) a PMID in a PubMed link.
       const RE = /(10\.\d{4,9}(?:\/|%2F)(?:(?![,;]\s*(?:PMC\d|10\.\d{4,9}[\/%])|[&?][A-Za-z_]+=)[^\s"'<>])+)|\b(PMC\d{1,9})\b|(?:\bPMID\b|\bPubMed(?:\s*ID)?\b)\s*[:#=]?\s*(\d{1,9})\b|pubmed(?:\.ncbi\.nlm\.nih\.gov)?\/(\d{1,9})\b/gi;
       for (const line of text.split(/\r?\n/)) {
-        // 1. A line that is only a list of numbers counts as PMIDs. Separators may be commas, semicolons, spaces, OR, and
-        // search-string decoration such as quotes, parentheses, [UID]/[PMID] tags, .ui/.pm/:ui suffixes, or a PMID=( / PMID ( / PM ( prefix with NLM-numbers.
+        // Rule 1. Separators may be commas, semicolons, spaces and OR. Search-string decoration is ignored: quotes,
+        // parentheses, [UID]/[PMID] tags, .ui/.pm/:ui suffixes, and a PMID=( / PMID ( / PM ( prefix with NLM numbers.
         const flat = line.replace(/\b(?:PMID|PM)\s*=?\s*\(/gi, ' (').replace(/\bNLM(?=\d)/gi, '')
           .replace(/\[(?:uid|pmid)\]|\.(?:ui|pm)\.?(?![A-Za-z0-9])|:(?:ui|pm)\b/gi, ' ').replace(/\bOR\b|["'()|]/gi, ' ');
         if (/^[\s,;]*\d{5,9}(?:[\s,;]+\d{5,9})*[\s,;]*$/.test(flat)) {
           for (const n of flat.split(/[\s,;]+/).filter(Boolean)) addPmid(n);
           continue;
         }
-        // 2. A delimited list that mixes numbers with DOIs, PMCIDs or other items.
+        // Rule 2.
         const pre = line.replace(/\b(?:PMID|PM|DOI|DO)\s*=?\s*\(/gi, ' (').replace(/\bNLM(?=\d)/gi, '');
         const hasOr = /\bOR\b/i.test(pre);
         const allPieces = (hasOr ? pre.split(/\s+OR\s+/i) : pre.split(/[\s,;|]+/)).map(stripPiece).filter(Boolean);
-        // Words that stand for "no value" (for example in a pasted result list) are skipped silently.
-        const pieces = allPieces.filter(p => !/^(?:blank|empty|none|null|nil|n\/a|na|-+)$/i.test(p));
+        const pieces = allPieces.filter(p => !PLACEHOLDER.test(p));
         const skipped = allPieces.length - pieces.length;
         const isId = p => isPmidPiece(p) || isPmcPiece(p) || isDoiPiece(p);
-        if ((pieces.length > 1 || (skipped && pieces.length === 1)) && pieces.every(p => !/\s/.test(p)) && pieces.some(isId) && (hasOr || pieces.every(p => isId(p) || /^\d/.test(p)))) {
+        const looksLikeList = pieces.length > 1 || (skipped > 0 && pieces.length === 1);
+        const singleTokens = pieces.every(p => !/\s/.test(p));
+        const leftoversOk = hasOr || pieces.every(p => isId(p) || /^\d/.test(p));
+        if (looksLikeList && singleTokens && pieces.some(isId) && leftoversOk) {
           for (const p of pieces) {
             if (isPmidPiece(p)) addPmid(p);
             else if (isPmcPiece(p)) add('pmcid', p.toUpperCase(), p.toUpperCase());
-            else if (isDoiPiece(p)) { const d = cleanDoi(p); if (d.length >= 8 && d.includes('/')) add('doi', d.toLowerCase(), d); else if (report) report.push(p); }
-            else if (report) report.push(p);                 // "a OR b" lists, or number-like pieces such as "1" in a comma list
+            else if (isDoiPiece(p)) { if (!addDoi(p) && report) report.push(p); }
+            else if (report) report.push(p);
           }
           continue;
         }
-        // 3. Free text: DOIs, PMCIDs and labelled PMIDs anywhere in the line.
+        // Rule 3.
         let hits = 0;
         for (const m of line.matchAll(RE)) {
           hits++;
-          if (m[1]) { const d = cleanDoi(m[1]); if (d.length >= 8 && d.includes('/')) add('doi', d.toLowerCase(), d); }
+          if (m[1]) addDoi(m[1]);
           else if (m[2]) add('pmcid', m[2].toUpperCase(), m[2].toUpperCase());
           else addPmid(m[3] || m[4]);
         }
-        // A line that is a single token starting with a digit (a mistyped identifier, say) is reported instead of dropped silently.
+        // A line that is a single token starting with a digit (a mistyped identifier, say) is reported, not dropped.
         const t = line.trim();
         if (report && !hits && /^\d[\w.\/-]{3,}$/.test(t)) report.push(t);
       }
@@ -608,13 +724,18 @@
 
     // ----- Polite HTTP -----
     const SERVICES = {
-      entrez:   { chunk: t => t === 'pmid' ? 200 : 100, perChunk: t => t === 'pmid' ? 1 : 2, interval: o => o.apiKey ? 150 : 400 }, // NCBI: 3/s, 10/s with key
+      // chunk: identifiers per request; perChunk: requests per chunk (Entrez needs a search and a summary for DOIs and
+      // PMCIDs); interval: minimum milliseconds between requests (NCBI allows 3 per second, 10 with an API key).
+      entrez:   { chunk: t => t === 'pmid' ? 200 : 100, perChunk: t => t === 'pmid' ? 1 : 2, interval: o => o.apiKey ? 150 : 400 },
       epmc:     { chunk: () => 25, perChunk: () => 1, interval: () => 300 },
       openalex: { chunk: () => 50, perChunk: () => 1, interval: () => 300 },
     };
     function planRequests(items, service) {
       const svc = SERVICES[service]; let n = 0;
-      for (const t of TYPES) { const c = items.filter(i => i.type === t).length; if (c) n += Math.ceil(c / svc.chunk(t)) * svc.perChunk(t); }
+      for (const t of TYPES) {
+        const c = items.filter(i => i.type === t).length;
+        if (c) n += Math.ceil(c / svc.chunk(t)) * svc.perChunk(t);
+      }
       return n;
     }
     async function politeRequest(ctx, url, init, parse) {
@@ -655,7 +776,11 @@
         const common = { tool: TOOL };
         if (o.email) common.email = o.email;
         if (o.apiKey) common.api_key = o.apiKey;
-        const post = params => ({ method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ ...common, ...params }) });
+        const post = params => ({
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ ...common, ...params }),
+        });
         const json = async res => {
           const j = await res.json();
           if (j.error) { // NCBI sometimes reports rate limiting with HTTP 200
@@ -668,13 +793,15 @@
         if (type === 'pmid') ids = items.map(i => i.key);
         else {
           const term = items.map(i => `"${i.key}"[aid]`).join(' OR ');   // [aid] covers DOI and PMCID
-          const s = await politeRequest(ctx, base + 'esearch.fcgi', post({ db: 'pubmed', retmode: 'json', retmax: '1000', term }), json);
+          const search = post({ db: 'pubmed', retmode: 'json', retmax: '1000', term });
+          const s = await politeRequest(ctx, base + 'esearch.fcgi', search, json);
           const sr = s.esearchresult || {};
           if (sr.ERROR) throw new Error(sr.ERROR);
           ids = sr.idlist || [];
         }
         if (!ids.length) return [];
-        const sum = await politeRequest(ctx, base + 'esummary.fcgi', post({ db: 'pubmed', retmode: 'json', id: ids.join(',') }), json);
+        const summary = post({ db: 'pubmed', retmode: 'json', id: ids.join(',') });
+        const sum = await politeRequest(ctx, base + 'esummary.fcgi', summary, json);
         const r = sum.result || {}, recs = [];
         for (const uid of r.uids || []) {
           const d = r[uid];
@@ -687,7 +814,10 @@
       },
 
       async epmc(type, items, ctx, o) {
-        const q = items.map(i => type === 'doi' ? `DOI:"${i.key}"` : type === 'pmcid' ? `PMCID:"${i.key}"` : `(EXT_ID:${i.key} AND SRC:MED)`).join(' OR ');
+        const term = i => type === 'doi' ? `DOI:"${i.key}"`
+                        : type === 'pmcid' ? `PMCID:"${i.key}"`
+                        : `(EXT_ID:${i.key} AND SRC:MED)`;
+        const q = items.map(term).join(' OR ');
         const p = new URLSearchParams({ query: q, format: 'json', resultType: 'lite', pageSize: '100' });
         const j = await politeRequest(ctx, 'https://www.ebi.ac.uk/europepmc/webservices/rest/search?' + p, {}, r => r.json());
         const recs = [];
@@ -699,7 +829,8 @@
       },
 
       async openalex(type, items, ctx, o) {
-        const p = new URLSearchParams({ filter: type + ':' + items.map(i => i.key).join('|'), select: 'doi,ids', 'per-page': '100' });
+        const filter = type + ':' + items.map(i => i.key).join('|');
+        const p = new URLSearchParams({ filter, select: 'doi,ids', 'per-page': '100' });
         if (o.email) p.set('mailto', o.email);
         const j = await politeRequest(ctx, 'https://api.openalex.org/works?' + p, {}, r => r.json());
         const tail = s => { const m = /(\d+)\/?$/.exec(s || ''); return m ? m[1] : ''; };
@@ -726,7 +857,9 @@
       }
       const ctx = { signal: opts.signal, nextAt: 0, interval: svc.interval(opts), onNote: opts.onNote };
       const chunks = [];
-      for (const t of TYPES) for (let i = 0; i < todo[t].length; i += svc.chunk(t)) chunks.push({ type: t, list: todo[t].slice(i, i + svc.chunk(t)) });
+      for (const t of TYPES) {
+        for (let i = 0; i < todo[t].length; i += svc.chunk(t)) chunks.push({ type: t, list: todo[t].slice(i, i + svc.chunk(t)) });
+      }
       let done = results.size;
       opts.onProgress && opts.onProgress(done, items.length, results);
       for (let c = 0; c < chunks.length; c++) {
@@ -735,13 +868,16 @@
           const recs = await LOOKUPS[opts.service](type, list, ctx, opts);
           for (const it of list) {
             const m = mergeRecs(recs.filter(r => matches(r, it)));
-            const r = m.length === 0 ? { status: 'notfound', recs: [] } : m.length === 1 ? { status: 'found', recs: m } : { status: 'multiple', recs: m };
+            const status = m.length === 0 ? 'notfound' : m.length === 1 ? 'found' : 'multiple';
+            const r = { status, recs: m };
             results.set(idOf(it), r);
             opts.cache && opts.cache.set(opts.service + '|' + idOf(it), r);
           }
         } catch (e) {
           if (e.name === 'AbortError') {
-            for (const rest of chunks.slice(c)) for (const it of rest.list) results.set(idOf(it), { status: 'skipped', recs: [] });
+            for (const rest of chunks.slice(c)) {
+              for (const it of rest.list) results.set(idOf(it), { status: 'skipped', recs: [] });
+            }
             opts.onProgress && opts.onProgress(items.length, items.length, results);
             return results;
           }
@@ -755,10 +891,14 @@
 
     // Values of one field for a result (usually one value; several when ambiguous).
     const fieldValues = (res, field) => [...new Set((res ? res.recs : []).map(r => r[field]).filter(Boolean))];
-    // The list to copy/download: field values of unambiguous matches, optionally sorted and de-duplicated.
+    // The list to copy or download: field values of unambiguous matches, optionally sorted and de-duplicated
+    // (numerically for PMIDs and PMCIDs, alphabetically for DOIs; DOIs compare case-insensitively).
     function fieldList(items, results, field, dedup) {
       let all = [];
-      for (const it of items) { const r = results.get(it.type + '|' + it.key); if (r && r.status === 'found') all.push(...fieldValues(r, field)); }
+      for (const it of items) {
+        const r = results.get(it.type + '|' + it.key);
+        if (r && r.status === 'found') all.push(...fieldValues(r, field));
+      }
       if (!dedup) return all;
       const seen = new Set(), uniq = [];
       for (const v of all) { const k = v.toLowerCase(); if (!seen.has(k)) { seen.add(k); uniq.push(v); } }
@@ -769,16 +909,16 @@
     // the identifier was not found, or the match is ambiguous. A line that is a delimited list (commas, semicolons, "OR",
     // or spaces) gives one output line per piece, blank for empty pieces and placeholder words. Any other line with
     // several identifiers uses the first one. Repeated identifiers repeat their result.
-    const PLACEHOLDER = /^(?:blank|empty|none|null|nil|n\/a|na|-+)$/i;
     function listPieces(line) {
-      for (const sep of [/\s*[,|]\s*|\s*;\s+|\s+OR\s+/i, /\s+/]) {     // a semicolon inside a DOI has no space after it
+      // First try commas, "|", "; " and OR (a semicolon inside a DOI has no space after it), then plain spaces.
+      for (const sep of [/\s*[,|]\s*|\s*;\s+|\s+OR\s+/i, /\s+/]) {
         const pieces = line.trim().split(sep).map(x => x.trim());
         if (pieces.length < 2) continue;
         let ids = 0;
         const ok = pieces.every(p => {
           if (!p || PLACEHOLDER.test(p)) return true;
           if (extractIds(p).length === 1) { ids++; return true; }
-          return /^\d\S*$/.test(p);                       // a number-like piece that is not an identifier: blank line
+          return /^\d\S*$/.test(p);     // a number-like piece that is not an identifier gives a blank line
         });
         if (ok && ids) return pieces;
       }
@@ -805,22 +945,56 @@
       const lines = ['input,input_type,doi,pmid,pmcid,status'];
       for (const it of items) {
         const r = results.get(it.type + '|' + it.key) || { status: 'skipped', recs: [] };
-        lines.push([csvCell(it.label), it.type, ...['doi', 'pmid', 'pmcid'].map(f => csvCell(fieldValues(r, f).join(';'))), r.status].join(','));
+        const cells = ['doi', 'pmid', 'pmcid'].map(f => csvCell(fieldValues(r, f).join(';')));
+        lines.push([csvCell(it.label), it.type, ...cells, r.status].join(','));
       }
       return lines.join('\n') + '\n';
     }
+
     // ----- Search strings for testing a search strategy against seed papers -----
     // One entry per database interface. For PMIDs and DOIs: `term` is written once per identifier ({id}),
     // the terms are joined with `or`, and `wrap` surrounds the joined terms ({t}). Use null where no syntax is known.
     const SEARCH_DBS = {
-      pubmed:      { label: 'PubMed',                                   or: ' OR ', pmid: { term: '{id}[UID]',      wrap: '{t}' },          doi: { term: '"{id}"[doi]',    wrap: '{t}' } },
-      ovidmedline: { label: 'Ovid MEDLINE',                             or: ' or ', pmid: { term: '"{id}"',         wrap: '({t}).ui.' },    doi: { term: '"{id}"',         wrap: '({t}).do.' } },
-      ovidother:   { label: 'Embase via Ovid (and other Ovid databases)', or: ' or ', pmid: { term: '"{id}"',       wrap: '({t}).pm.' },   doi: { term: '"{id}"',         wrap: '({t}).do.' } },
-      embase:      { label: 'Embase.com',                               or: ' OR ', pmid: { term: "'{id}':ui",      wrap: '{t}' },          doi: { term: "'{id}':do", wrap: '{t}', lower: true } },
-      wos:         { label: 'Web of Science',                           or: ' OR ', pmid: { term: '{id}',           wrap: 'PMID=({t})' }, doi: { term: '"{id}"',         wrap: 'DO=({t})' } },
-      cinahl:      { label: 'CINAHL (EBSCOhost)',                       or: ' OR ', pmid: { term: '"NLM{id}"',      wrap: 'PM ({t})' },    doi: { term: '"{id}"',         wrap: 'DO ({t})' } },
-      scopus:      { label: 'Scopus',                                   or: ' OR ', pmid: { term: '{id}',           wrap: 'PMID ( {t} )' }, doi: { term: '"{id}"',        wrap: 'DOI ( {t} )' } },
-      cochrane:    { label: 'Cochrane Library (Cochrane reviews only)', or: ' OR ', pmid: null,                                              doi: { term: '{id}',           wrap: '({t}):doi' } },
+      pubmed: {
+        label: 'PubMed', or: ' OR ',
+        pmid: { term: '{id}[UID]', wrap: '{t}' },
+        doi: { term: '"{id}"[doi]', wrap: '{t}' },
+      },
+      ovidmedline: {
+        label: 'Ovid MEDLINE', or: ' or ',
+        pmid: { term: '"{id}"', wrap: '({t}).ui.' },
+        doi: { term: '"{id}"', wrap: '({t}).do.' },
+      },
+      ovidother: {
+        label: 'Embase via Ovid (and other Ovid databases)', or: ' or ',
+        pmid: { term: '"{id}"', wrap: '({t}).pm.' },
+        doi: { term: '"{id}"', wrap: '({t}).do.' },
+      },
+      embase: {
+        label: 'Embase.com', or: ' OR ',
+        pmid: { term: "'{id}':ui", wrap: '{t}' },
+        doi: { term: "'{id}':do", wrap: '{t}', lower: true },
+      },
+      wos: {
+        label: 'Web of Science', or: ' OR ',
+        pmid: { term: '{id}', wrap: 'PMID=({t})' },
+        doi: { term: '"{id}"', wrap: 'DO=({t})' },
+      },
+      cinahl: {
+        label: 'CINAHL (EBSCOhost)', or: ' OR ',
+        pmid: { term: '"NLM{id}"', wrap: 'PM ({t})' },
+        doi: { term: '"{id}"', wrap: 'DO ({t})' },
+      },
+      scopus: {
+        label: 'Scopus', or: ' OR ',
+        pmid: { term: '{id}', wrap: 'PMID ( {t} )' },
+        doi: { term: '"{id}"', wrap: 'DOI ( {t} )' },
+      },
+      cochrane: {
+        label: 'Cochrane Library (Cochrane reviews only)', or: ' OR ',
+        pmid: null,
+        doi: { term: '{id}', wrap: '({t}):doi' },
+      },
     };
     // Collect the seed papers from the lookup results: one {pmid, doi} per paper. Papers that were found contribute what the
     // record says; DOIs or PMIDs that you entered but the service did not find are kept as entered. Ambiguous, failed and
@@ -831,8 +1005,12 @@
         const r = results.get(it.type + '|' + it.key);
         if (!r) continue;                                   // not looked up (yet)
         let pmid = '', doi = '';
-        if (r && r.status === 'found') { pmid = r.recs[0].pmid; doi = r.recs[0].doi || (it.type === 'doi' ? it.label : ''); }
-        else if (r && r.status === 'notfound') { if (it.type === 'doi') doi = it.label; else if (it.type === 'pmid') pmid = it.key; }
+        if (r.status === 'found') {
+          pmid = r.recs[0].pmid;
+          doi = r.recs[0].doi || (it.type === 'doi' ? it.label : '');
+        } else if (r.status === 'notfound') {
+          if (it.type === 'doi') doi = it.label; else if (it.type === 'pmid') pmid = it.key;
+        }
         if (!pmid && !doi) { skipped++; continue; }
         if ((pmid && seenP.has(pmid)) || (doi && seenD.has(doi.toLowerCase()))) continue;   // duplicate paper
         if (pmid) seenP.add(pmid);
@@ -851,11 +1029,25 @@
       if (combined && !db.doi) mode = 'pmid';
       const pmSeeds = mode === 'doi' ? [] : seeds.filter(x => x.pmid);
       const ddSeeds = mode === 'pmid' ? [] : seeds.filter(x => x.doi && (mode !== 'pmid+doi' || !x.pmid));
-      const part = (spec, ids) => spec.wrap.replace('{t}', ids.map(id => spec.term.replace('{id}', spec.lower ? id.toLowerCase() : id)).join(db.or));
-      const parts = [], covered = new Set(); let missing = '';
-      if (pmSeeds.length) { if (db.pmid) { parts.push(part(db.pmid, pmSeeds.map(x => x.pmid))); pmSeeds.forEach(x => covered.add(x)); } else missing = 'PMID'; }
-      if (ddSeeds.length) { if (db.doi) { parts.push(part(db.doi, ddSeeds.map(x => x.doi))); ddSeeds.forEach(x => covered.add(x)); } else missing = missing ? 'PMID and DOI' : 'DOI'; }
-      return { text: parts.join(db.or), nPmid: db.pmid ? pmSeeds.length : 0, nDoi: db.doi ? ddSeeds.length : 0, missing, uncovered: seeds.length - covered.size };
+      const term = (spec, id) => spec.term.replace('{id}', spec.lower ? id.toLowerCase() : id);
+      const part = (spec, ids) => spec.wrap.replace('{t}', ids.map(id => term(spec, id)).join(db.or));
+      const parts = [], covered = new Set();
+      let missing = '';                                     // the identifier type this database has no syntax for
+      if (pmSeeds.length) {
+        if (db.pmid) { parts.push(part(db.pmid, pmSeeds.map(x => x.pmid))); pmSeeds.forEach(x => covered.add(x)); }
+        else missing = 'PMID';
+      }
+      if (ddSeeds.length) {
+        if (db.doi) { parts.push(part(db.doi, ddSeeds.map(x => x.doi))); ddSeeds.forEach(x => covered.add(x)); }
+        else missing = missing ? 'PMID and DOI' : 'DOI';
+      }
+      return {
+        text: parts.join(db.or),
+        nPmid: db.pmid ? pmSeeds.length : 0,
+        nDoi: db.doi ? ddSeeds.length : 0,
+        missing,
+        uncovered: seeds.length - covered.size,
+      };
     }
     // </core>
 
@@ -872,7 +1064,11 @@
         epmc: 'Europe PMC mirrors PubMed and PubMed Central, so it also finds PMC-only articles.',
         openalex: 'Fast and open, but derived from other sources; identifiers can lag behind PubMed.',
       };
-      const EMAIL_HINT = 'Sent to the selected service as contact information (NCBI "email", OpenAlex "mailto"). Not stored unless you tick "Remember".';
+      const EMAIL_HINT = 'Sent to the selected service as contact information (NCBI "email", OpenAlex "mailto"). ' +
+        'Not stored unless you tick "Remember".';
+      const STATUS_TEXT = {
+        found: 'found', notfound: 'not found', multiple: 'ambiguous (several records)', skipped: 'skipped (cancelled)',
+      };
 
       // ----- Input and plan: read the text box and show what will be requested -----
       function updatePlan() {
@@ -880,8 +1076,14 @@
         items = extractIds($('input').value, ignored);
         const n = items.length, service = $('service').value;
         const by = t => items.filter(i => i.type === t).length;
-        const notRec = ignored.length ? `${n ? '.' : ''} Not recognised and ignored: ${ignored.slice(0, 5).join(', ')}${ignored.length > 5 ? ` (and ${ignored.length - 5} more)` : ''}.` : '';
-        $('count').textContent = (n ? `${n} unique identifier${n === 1 ? '' : 's'}: ${by('doi')} DOI, ${by('pmid')} PMID, ${by('pmcid')} PMCID` : ($('input').value.trim() ? 'No DOI, PMID or PMCID recognised. A PMID on its own needs 5 to 9 digits, or a label such as "PMID: 123456".' : '')) + notRec;
+        const more = ignored.length > 5 ? ` (and ${ignored.length - 5} more)` : '';
+        const notRec = ignored.length ? `${n ? '.' : ''} Not recognised and ignored: ${ignored.slice(0, 5).join(', ')}${more}.` : '';
+        let summary = '';
+        if (n) summary = `${n} unique identifier${n === 1 ? '' : 's'}: ${by('doi')} DOI, ${by('pmid')} PMID, ${by('pmcid')} PMCID`;
+        else if ($('input').value.trim()) {
+          summary = 'No DOI, PMID or PMCID recognised. A PMID on its own needs 5 to 9 digits, or a label such as "PMID: 123456".';
+        }
+        $('count').textContent = summary + notRec;
         const req = planRequests(items, service);
         const secs = Math.ceil(req * SERVICES[service].interval({ apiKey: $('apikey').value.trim() }) / 1000);
         $('plan').textContent = n ? `≈ ${req} request${req === 1 ? '' : 's'}, about ${secs} s` : '';
@@ -895,13 +1097,18 @@
         $('emailHint').textContent = s === 'epmc' ? 'Not used by Europe PMC.' : EMAIL_HINT;
         updatePlan();
       }
+      // ----- List format (Export section): 'keep', 'sort' or 'line' -----
       const mode = () => $('order').value;
       const ORDER_HINTS = {
         keep: 'Each list contains only what was found, in the order of your input. Lines without a result are skipped.',
-        line: 'Each list has one line for every input line (or for every piece of a comma-separated line), blank where nothing was found, so it lines up with your original list.',
+        line: 'Each list has one line for every input line (or for every piece of a comma-separated line), blank where ' +
+          'nothing was found, so it lines up with your original list.',
         sort: 'Each list contains only what was found, sorted, with repeated values listed once.',
       };
-      function updateOrder() { $('orderHint').textContent = ORDER_HINTS[mode()] + ' The table and the CSV always keep your input order and show every row.'; }
+      function updateOrder() {
+        $('orderHint').textContent = ORDER_HINTS[mode()] +
+          ' The table and the CSV always keep your input order and show every row.';
+      }
 
       // ----- Rendering: tables, counts and button states -----
       function render() {
@@ -929,7 +1136,7 @@
             tr.append(td);
           }
           const tdS = document.createElement('td');
-          tdS.textContent = { found: 'found', notfound: 'not found', multiple: 'ambiguous (several records)', error: 'error: ' + (r.message || ''), skipped: 'skipped (cancelled)' }[r.status];
+          tdS.textContent = r.status === 'error' ? 'error: ' + (r.message || '') : STATUS_TEXT[r.status];
           tdS.className = r.status === 'found' ? 'ok' : r.status === 'error' ? 'bad' : 'warn';
           tr.append(tdS); frag.append(tr);
         }
@@ -958,14 +1165,22 @@
         $('go').disabled = true; $('cancel').disabled = false; $('results').hidden = false;
         $('msg').textContent = 'Working…';
         const email = $('email').value.trim();
-        if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('msg').textContent = 'That email address looks invalid; please fix or clear it.'; finish(); return; }
+        if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+          $('msg').textContent = 'That email address looks invalid; please fix or clear it.';
+          finish();
+          return;
+        }
         persist();
         const t0 = Date.now();
         lastText = $('input').value;
         results = await resolveAll(items, {
           service: $('service').value, email, apiKey: $('apikey').value.trim(), cache, signal: controller.signal,
           onNote: n => { $('msg').textContent = n; },
-          onProgress: (d, n, res) => { $('bar').max = n; $('bar').value = d; results = res; render(); $('msg').textContent = `${d} of ${n} identifiers processed`; },
+          onProgress: (d, n, res) => {
+            $('bar').max = n; $('bar').value = d;
+            results = res; render();
+            $('msg').textContent = `${d} of ${n} identifiers processed`;
+          },
         });
         render();
         $('msg').textContent = `Finished in ${((Date.now() - t0) / 1000).toFixed(1)} s.`;
@@ -998,8 +1213,13 @@
       $('input').addEventListener('input', updatePlan);
       $('apikey').addEventListener('input', updatePlan);
       $('service').addEventListener('change', updateService);
+      $('order').addEventListener('change', updateOrder);
       $('fileBtn').onclick = () => $('file').click();
-      $('file').onchange = async e => { const f = e.target.files[0]; if (f) { $('input').value = await f.text(); updatePlan(); } e.target.value = ''; };
+      $('file').onchange = async e => {
+        const f = e.target.files[0];
+        if (f) { $('input').value = await f.text(); updatePlan(); }
+        e.target.value = '';                                // lets the same file be chosen again
+      };
       $('clearBtn').onclick = () => { $('input').value = ''; $('results').hidden = true; updatePlan(); };
       $('go').onclick = run;
       $('retryBtn').onclick = run; // cached successes are reused; only failed/skipped identifiers hit the network
@@ -1009,14 +1229,18 @@
         await navigator.clipboard.writeText(l.join('\n'));
         $('msg').textContent = `Copied ${mode() === 'line' ? l.length + ' lines (' + n + ' with a result)' : n + ' ' + FIELD[f] + 's'}.`;
       });
-      document.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => download(`${b.dataset.dl}s.txt`, list(b.dataset.dl).join('\n') + '\n', 'text/plain'));
-      $('order').addEventListener('change', updateOrder);
+      document.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => {
+        download(`${b.dataset.dl}s.txt`, list(b.dataset.dl).join('\n') + '\n', 'text/plain');
+      });
       $('dlCsv').onclick = () => download('identifiers.csv', toCsv(items, results), 'text/csv');
-      // ----- Light/dark theme toggle -----
-      // Light/dark toggle: icon shows the theme you would switch to.
+
+      // ----- Light/dark theme toggle (the icon shows the theme you would switch to) -----
       // Icons based on Lucide (sun; ISC licence; Copyright (c) 2026 Lucide Icons and Contributors) and
       // Feather (moon; MIT licence; Copyright (c) 2013-2023 Cole Bemis). Full licence texts: THIRD_PARTY_NOTICES.md.
-      const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+      const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+        '<circle cx="12" cy="12" r="4"/>' +
+        '<path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>' +
+        '</svg>';
       const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
       const mq = window.matchMedia('(prefers-color-scheme: dark)');
       const theme = () => document.documentElement.dataset.theme || (mq.matches ? 'dark' : 'light');
@@ -1033,23 +1257,33 @@
       };
       mq.addEventListener('change', paintThemeBtn);
       paintThemeBtn();
-      // Search string for seed papers
+
+      // ----- Search string for seed papers -----
       for (const [id, db] of Object.entries(SEARCH_DBS)) $('sdb').add(new Option(db.label, id));
       function updateSearch() {
         const { seeds, skipped } = seedIds(items, results);
         const r = buildSearch($('sdb').value, $('smode').value, seeds);
         $('sout').value = r.text;
         const bits = [];
-        if (r.text) bits.push(`${seeds.length} seed paper${seeds.length === 1 ? '' : 's'}: ${r.nPmid} PMID${r.nPmid === 1 ? '' : 's'}${r.nDoi ? `, ${r.nDoi} DOI${r.nDoi === 1 ? '' : 's'}` : ''}; ${r.text.length} characters`);
+        const s = n => n === 1 ? '' : 's';                  // plural ending
+        if (r.text) {
+          const dois = r.nDoi ? `, ${r.nDoi} DOI${s(r.nDoi)}` : '';
+          bits.push(`${seeds.length} seed paper${s(seeds.length)}: ${r.nPmid} PMID${s(r.nPmid)}${dois}; ${r.text.length} characters`);
+        }
         if (r.missing) bits.push(`No ${r.missing} syntax is configured for this database yet.`);
-        if (r.text && r.uncovered) bits.push(`${r.uncovered} paper${r.uncovered === 1 ? '' : 's'} cannot be searched with these settings (no usable PMID or DOI).`);
-        if (skipped) bits.push(`${skipped} input${skipped === 1 ? '' : 's'} left out (ambiguous, failed or without PMID/DOI).`);
+        if (r.text && r.uncovered) {
+          bits.push(`${r.uncovered} paper${s(r.uncovered)} cannot be searched with these settings (no usable PMID or DOI).`);
+        }
+        if (skipped) bits.push(`${skipped} input${s(skipped)} left out (ambiguous, failed or without PMID/DOI).`);
         $('sInfo').textContent = bits.join(' ');
         $('sCopy').disabled = !r.text;
       }
       $('sdb').onchange = $('smode').onchange = updateSearch;
       $('sCopy').onclick = async () => { await navigator.clipboard.writeText($('sout').value); $('sInfo').textContent = 'Copied.'; };
-      updateService(); updateOrder();
+
+      // ----- Initial state -----
+      updateService();
+      updateOrder();
     })();
   </script>
 </body>
