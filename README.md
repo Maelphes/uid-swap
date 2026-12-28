@@ -89,15 +89,15 @@ The **table and the CSV** always follow your input order and contain every row. 
 
 | List format | What each list contains |
 |---|---|
-| **Found identifiers only, in input order** (default) | one value per row that has one, in input order; gaps are skipped |
-| **One line per input line (blank where not found)** | exactly one line for every input line, blank where nothing was found |
-| **Found identifiers only, sorted, no duplicates** | sorted (numerically for PMIDs and PMCIDs, alphabetically for DOIs), repeated values listed once |
+| **Found identifiers only, in input order** (default) | one value per table row that has one, in input order; gaps are skipped |
+| **Found identifiers only, sorted, deduplicated** | sorted (numerically for PMIDs and PMCIDs, alphabetically for DOIs), each value listed once |
+| **All lines, in input order (blank where not found)** | exactly one line for every input line, blank where nothing was found |
 
 * **Gaps in the table and CSV:** an identifier that was not found still has its row, with empty cells and the status `not found`, so you can see exactly where the gaps are. "Not found" means the selected service has no matching record; it does not prove that the identifier does not exist (book chapters and conference abstracts, for example, are not in PubMed).
-* **Gaps in the lists:** the lists have **no placeholders for gaps**, except with *One line per input line*.
-* **Duplicates in the table:** each unique identifier you entered has its own row. If the same article is entered in different forms (say as a DOI and as a PMID), each form has its own row, because each was entered. Only the sorted, deduplicated lists merge them; the other formats repeat such a value, since they list one value per row.
-* **Rows do not map one to one onto input lines.** Duplicates are merged into the first occurrence, lines without a recognisable identifier are ignored, and a line with several identifiers gives several rows. If you need a result for every input line, choose *One line per input line*.
-* **One line per input line:** each list has exactly one line for every line you entered, so it can be pasted next to your original column. A line is blank when it has no identifier, when the identifier was not found (or the record lacks that identifier), or when the match is ambiguous. Repeated input lines repeat their result, a line with several identifiers uses the first one, and your own blank lines stay blank.
+* **Gaps in the lists:** the lists have **no placeholders for gaps**, except with *All lines, in input order*.
+* **Duplicates in the table:** each unique identifier you entered has its own row. If the same article is entered in different forms (say as a DOI and as a PMID), each form has its own row, because each was entered. Only the sorted, deduplicated format merges them; the other formats repeat such a value, since they list one value per row. Identical inputs (the same DOI or PMID entered twice) are always merged into one row.
+* **Rows do not map one to one onto input lines.** Duplicates are merged into the first occurrence, lines without a recognisable identifier are ignored, and a line with several identifiers gives several rows. If you need a result for every input line, choose *All lines, in input order*.
+* **All lines, in input order:** each list has exactly one line for every line you entered, so it can be pasted next to your original column. A line is blank when it has no identifier, when the identifier was not found (or the record lacks that identifier), or when the match is ambiguous. Repeated input lines repeat their result, a line with several identifiers uses the first one, and your own blank lines stay blank.
 
 Example (input, then results):
 
@@ -111,7 +111,7 @@ HTTPS://DOI.ORG/10.1186/S12871-021-01362-1   ← duplicate of line 1, merged
 a comment line                      ← ignored
 ```
 
-The table has five rows (lines 1 to 4 and the PMID). With the default list format the PMID list is `34082712, 32767477, 17197840`; sorted and deduplicated it is `17197840, 32767477, 34082712`. The table keeps all five rows in input order, with the two gaps. With *One line per input line* the same input gives seven lines: `34082712`, blank, `32767477`, blank, `34082712`, `17197840`, blank (the comment line).
+The table has five rows (lines 1 to 4 and the PMID). With the default list format the PMID list is `34082712, 32767477, 17197840`; sorted and deduplicated it is `17197840, 32767477, 34082712`. The table keeps all five rows in input order, with the two gaps. With *All lines, in input order* the same input gives seven lines: `34082712`, blank, `32767477`, blank, `34082712`, `17197840`, blank (the comment line).
 
 ### What happens if a DOI does not exist or has no PMID
 
