@@ -85,20 +85,20 @@ Anything in such a list, or on a line of its own, that looks like an identifier 
 
 ### Order of the results, and gaps
 
-The setting **Order of the results** sits with the other options, so you choose it before the lookup. You can change it afterwards; the table redraws immediately. The default is *Keep my input order*.
+The setting **Order of the results** sits under *Settings*, so you choose it before the lookup. You can change it afterwards; the table redraws immediately. The default is *Keep input order (skip empty lines)*.
 
 | Setting | Table | Copied or downloaded list | CSV |
 |---|---|---|---|
-| **Keep my input order** (default) | input order | input order, found identifiers only | input order |
+| **Keep input order (skip empty lines)** (default) | input order | input order, found identifiers only | input order |
+| **Keep input order (all lines)** | input order | one line for every input line, blank where nothing was found | input order |
 | **Sort and deduplicate** | sorted by the identifier you ask for ("Return"), rows without a value last | sorted, repeated values listed once, found identifiers only | same order as the table |
-| **One line per input line** | input order | one line for every input line, blank where nothing was found | input order |
 
 * **Gaps in the table and CSV:** an identifier that was not found still has its row, with empty cells and the status `not found`, so you can see exactly where the gaps are.
-* **Gaps in the list:** the list has **no placeholders for gaps**, except with *One line per input line*.
+* **Gaps in the list:** the list has **no placeholders for gaps**, except with *Keep input order (all lines)*.
 * **Sorting:** numerically for PMIDs and PMCIDs, alphabetically for DOIs.
-* **Duplicates in the table:** each unique identifier you entered has its own row. If the same article is entered in different forms (say as a DOI and as a PMID), each form has its own row, because each was entered. Only the *Sort and deduplicate* list merges them. With *Keep my input order* the list repeats such a value, since it lists one value per row.
-* **Rows do not map one to one onto input lines.** Duplicates are merged into the first occurrence, lines without a recognisable identifier are ignored, and a line with several identifiers gives several rows. If you need a result for every input line, choose *One line per input line*.
-* **One line per input line:** the list has exactly one line for every line you entered, so it can be pasted next to your original column. A line is blank when it has no identifier, when the identifier was not found (or the record lacks the field you asked for), or when the match is ambiguous. Repeated input lines repeat their result, a line with several identifiers uses the first one, and your own blank lines stay blank.
+* **Duplicates in the table:** each unique identifier you entered has its own row. If the same article is entered in different forms (say as a DOI and as a PMID), each form has its own row, because each was entered. Only the *Sort and deduplicate* list merges them. With *Keep input order (skip empty lines)* the list repeats such a value, since it lists one value per row.
+* **Rows do not map one to one onto input lines.** Duplicates are merged into the first occurrence, lines without a recognisable identifier are ignored, and a line with several identifiers gives several rows. If you need a result for every input line, choose *Keep input order (all lines)*.
+* **Keep input order (all lines):** the list has exactly one line for every line you entered, so it can be pasted next to your original column. A line is blank when it has no identifier, when the identifier was not found (or the record lacks the field you asked for), or when the match is ambiguous. Repeated input lines repeat their result, a line with several identifiers uses the first one, and your own blank lines stay blank.
 
 Example (input, then results):
 
@@ -112,7 +112,7 @@ HTTPS://DOI.ORG/10.1186/S12871-021-01362-1   ← duplicate of line 1, merged
 a comment line                      ← ignored
 ```
 
-The table has five rows (lines 1 to 4 and the PMID). With *Keep my input order* the PMID list is `34082712, 32767477, 17197840`; with *Sort and deduplicate* it is `17197840, 32767477, 34082712`, and the table is sorted the same way with the two gaps at the end. With *One line per input line* the same input gives seven lines: `34082712`, blank, `32767477`, blank, `34082712`, `17197840`, blank (the comment line).
+The table has five rows (lines 1 to 4 and the PMID). With *Keep input order (skip empty lines)* the PMID list is `34082712, 32767477, 17197840`; with *Sort and deduplicate* it is `17197840, 32767477, 34082712`, and the table is sorted the same way with the two gaps at the end. With *Keep input order (all lines)* the same input gives seven lines: `34082712`, blank, `32767477`, blank, `34082712`, `17197840`, blank (the comment line).
 
 ### What happens if a DOI does not exist or has no PMID
 

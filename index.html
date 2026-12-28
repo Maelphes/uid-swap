@@ -296,6 +296,11 @@
       margin: 10px 0 0;
       padding-left: 20px;
     }
+    .rule {
+      border: 0;
+      border-top: 1px solid var(--line);
+      margin: 20px 0 16px;
+    }
     #sout {
       min-height: 90px;
       margin-top: 12px;
@@ -366,6 +371,7 @@
     <!-- Input and settings -->
     <section>
       <!-- Input: text box and file loader -->
+      <h2>Input</h2>
       <label for="input">Identifiers</label>
       <textarea id="input" placeholder="One identifier per line, or any text containing them. Recognised: DOIs (also as https://doi.org/… or https://dx.doi.org/… links), PMCIDs (PMC1234567), PMIDs (a line with only digits, 'PMID: 123', or a PubMed link)"></textarea>
       <div class="actions">
@@ -375,7 +381,10 @@
         <span id="count" class="hint"></span>
       </div>
 
+      <hr class="rule">
+
       <!-- Settings -->
+      <h2>Settings</h2>
       <div class="row">
         <div>
           <label for="output">Return</label>
@@ -389,9 +398,9 @@
         <div>
           <label for="order">Order of the results</label>
           <select id="order">
-            <option value="keep">Keep my input order</option>
+            <option value="keep">Keep input order (skip empty lines)</option>
+            <option value="line">Keep input order (all lines)</option>
             <option value="sort">Sort and deduplicate</option>
-            <option value="line">One line per input line</option>
           </select>
           <div class="hint" id="orderHint"></div>
         </div>
@@ -443,30 +452,30 @@
 
     <!-- Results: shown after the first run -->
     <section id="results" hidden>
+      <h2>Output</h2>
       <!-- Progress and status -->
       <progress id="bar" value="0" max="1"></progress>
       <div id="msg" class="hint"></div>
       <div class="stats">
         <span class="ok" id="sFound"></span><span class="warn" id="sNot"></span><span class="warn" id="sMulti"></span><span class="bad" id="sErr"></span>
+        <button id="retryBtn" type="button" hidden>Retry failed</button>
       </div>
-      <!-- Result options and export buttons -->
+      <!-- Results table -->
+      <div class="tablewrap"><table>
+        <thead><tr><th>Input</th><th data-f="doi">DOI</th><th data-f="pmid">PMID</th><th data-f="pmcid">PMCID</th><th>Status</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table></div>
+      <!-- Export buttons and notes on what they contain -->
       <div class="actions">
         <button id="copyBtn" type="button">Copy list</button>
         <button id="dlPmid" type="button">Download list (.txt)</button>
         <button id="dlCsv" type="button">Download table (.csv)</button>
-        <button id="retryBtn" type="button" hidden>Retry failed</button>
       </div>
-      <!-- Results table -->
       <ul class="hint notes">
         <li><b>Table:</b> one row per unique identifier, in the order set under "Order of the results". Duplicates are merged and lines without an identifier are ignored.</li>
-        <li><b>Copied or downloaded list:</b> only the identifiers that were found, with no placeholder for gaps (unless you chose "One line per input line").</li>
+        <li><b>Copied or downloaded list:</b> only the identifiers that were found, with no placeholder for gaps (unless you chose "Keep input order (all lines)").</li>
         <li><b>CSV:</b> every row, including those not found, in table order.</li>
       </ul>
-    <div class="tablewrap"><table>
-        <thead><tr><th>Input</th><th data-f="doi">DOI</th><th data-f="pmid">PMID</th><th data-f="pmcid">PMCID</th><th>Status</th></tr></thead>
-        <tbody id="tbody"></tbody>
-      </table></div>
-
     </section>
 
     <!-- Optional: search string for testing a search strategy against the seed papers -->
@@ -887,9 +896,9 @@
       }
       const mode = () => $('order').value;
       const ORDER_HINTS = {
-        keep: 'Table, list and CSV follow your input. The list skips identifiers that were not found.',
+        keep: 'Table, list and CSV follow your input. The list contains only what was found; lines without a result are skipped.',
+        line: 'The list has one line for every input line, blank where nothing was found, so it lines up with your original list. Table and CSV follow your input.',
         sort: 'Table, list and CSV are sorted by the identifier you ask for. The list shows repeated values once.',
-        line: 'The list has one line per input line, blank where nothing was found. Table and CSV keep your input order.',
       };
       function updateOrder() { $('orderHint').textContent = ORDER_HINTS[mode()]; if (items.length) render(); }
       function updateOutput() {
