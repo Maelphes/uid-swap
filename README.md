@@ -15,7 +15,7 @@ A small web tool that converts between the three most common identifiers of biom
 * **PMID** (PubMed ID), e.g. `34082712`
 * **PMCID** (PubMed Central ID), e.g. `PMC8173983`
 
-Paste a list of identifiers (they may be mixed), choose which identifier you want back, and get a table plus a clean list. The whole tool is a single HTML file that runs in your browser. There is nothing to install and no server involved.
+Paste a list of identifiers (they may be mixed), and get a table plus clean PMID, PMCID and DOI lists. The whole tool is a single HTML file that runs in your browser. There is nothing to install and no server involved.
 
 It is the browser-based successor of the shell script [`doi2pmid`](https://github.com/Maelphes/doi2pmid), which looked up one DOI at a time on the command line.
 
